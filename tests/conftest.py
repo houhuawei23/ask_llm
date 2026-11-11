@@ -6,7 +6,8 @@ from pathlib import Path
 import pytest
 import yaml
 
-from ask_llm.core.models import ProviderConfig, ChatHistory, ChatMessage, MessageRole
+from ask_llm.config.models import ProviderConfig
+from ask_llm.core.models import ChatHistory, ChatMessage, MessageRole
 from ask_llm.config.unified_config import UnifiedConfig
 
 

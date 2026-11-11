@@ -33,7 +33,7 @@ from typing import Any
 from loguru import logger
 from pydantic import SecretStr
 
-from ask_llm.core.models import ProviderConfig
+from ask_llm.config.models import ProviderConfig
 from ask_llm.core.protocols import LLMProviderProtocol
 from ask_llm.utils.engine_facade import create_engine_adapter
 

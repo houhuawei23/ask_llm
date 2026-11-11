@@ -9,7 +9,7 @@ import typer
 
 from ask_llm.cli.common import paid_command_prelude
 from ask_llm.cli.errors import cli_errors
-from ask_llm.config.cli_session import preflight_or_exit
+from ask_llm.cli.session import preflight_or_exit
 from ask_llm.config.loader import LoadResult
 from ask_llm.core.constants import MAX_CONCURRENCY
 from ask_llm.core.processor import RequestProcessor
@@ -41,8 +41,12 @@ def _validate_batch_output(output: str | None, file_count: int, inplace: bool) -
 
 def _resolve_format_prompt(
     format_type: str, prompt_file: str | None, load_result: LoadResult
-) -> str | None:
-    """Explicit ``--prompt`` wins, else the per-type default from config."""
+) -> str:
+    """Explicit ``--prompt`` wins, else the per-type default from config.
+
+    The per-type defaults are non-optional config fields, so the result is
+    always a concrete path string.
+    """
     if format_type == "title":
         return prompt_file or load_result.unified_config.format_heading.default_prompt_file
     return prompt_file or load_result.unified_config.format_body.default_prompt_file

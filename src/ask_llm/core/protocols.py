@@ -3,7 +3,7 @@
 from collections.abc import Generator
 from typing import Any, NamedTuple, Protocol
 
-from ask_llm.core.models import ProviderConfig
+from ask_llm.config.models import ProviderConfig
 
 
 class TokenUsage(NamedTuple):
@@ -49,4 +49,8 @@ class LLMProviderProtocol(Protocol):
 
     def test_connection(self) -> tuple[bool, str, float]:
         """Probe the provider API: (success, message, latency_seconds)."""
+        ...
+
+    def close(self) -> None:
+        """Release underlying resources (HTTP client) — may be a no-op."""
         ...

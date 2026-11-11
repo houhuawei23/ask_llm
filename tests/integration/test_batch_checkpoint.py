@@ -28,7 +28,7 @@ def _make_batch_config(tmp_path: Path) -> Path:
 
 def _make_app_config():
     from ask_llm.config.unified_config import UnifiedConfig
-    from ask_llm.core.models import ProviderConfig
+    from ask_llm.config.models import ProviderConfig
 
     return UnifiedConfig(
         default_provider="openai",

@@ -4,11 +4,11 @@ One probe per (provider, model): a tiny real API call via the provider
 adapter's ``test_connection()`` (~10 tokens), with a shortened timeout so a
 dead endpoint bounds the probe instead of stalling for the run timeout.
 Extracted from ``batch_service._validate_models`` so batch, and the new
-``cli_session.preflight_or_exit`` gate used by trans/paper/format, share a
+``cli.session.preflight_or_exit`` gate used by trans/paper/format, share a
 single implementation.
 
 The interactive continue/exit prompt lives in the CLI layer
-(``config.cli_session``); this module only classifies and probes.
+(``cli.session``); this module only classifies and probes.
 """
 
 from __future__ import annotations

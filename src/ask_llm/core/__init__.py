@@ -1,5 +1,6 @@
 """Core functionality for Ask LLM."""
 
+from ask_llm.config.models import ProviderConfig
 from ask_llm.core.binary_splitter import BinarySplitter, TokenBudget
 from ask_llm.core.chat import ChatSession
 from ask_llm.core.md_heading_formatter import (
@@ -8,7 +9,7 @@ from ask_llm.core.md_heading_formatter import (
     HeadingFormatter,
     HeadingMatch,
 )
-from ask_llm.core.models import ChatHistory, ChatMessage, ProviderConfig
+from ask_llm.core.models import ChatHistory, ChatMessage
 from ask_llm.core.processor import RequestProcessor
 from ask_llm.core.protocols import LLMProviderProtocol
 from ask_llm.core.text_splitter import TextChunk

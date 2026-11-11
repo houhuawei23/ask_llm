@@ -1,7 +1,7 @@
 """Per-file Jupyter notebook translation collaborator (P4.5).
 
 Owns the single-notebook flow (markdown cells only) via
-``utils.notebook_translator.NotebookTranslator``. Split out of
+``services.notebook_translator.NotebookTranslator``. Split out of
 ``TranslationService``; per-run results are returned inside
 ``TranslationJobResult.results`` instead of mutating shared state.
 """
@@ -13,13 +13,13 @@ from pathlib import Path
 from ask_llm.config.manager import ConfigManager
 from ask_llm.core.batch_models import ModelConfig
 from ask_llm.core.translator import Translator
+from ask_llm.services.notebook_translator import NotebookAuthError, NotebookTranslator
 from ask_llm.services.translation_options import (
     TranslationJobResult,
     TranslationOptions,
     failed_job_result,
 )
 from ask_llm.utils.console import console
-from ask_llm.utils.notebook_translator import NotebookAuthError, NotebookTranslator
 from ask_llm.utils.path_resolver import resolve_translation_output_path
 from ask_llm.utils.pricing import PricingMap, format_cost_estimate
 

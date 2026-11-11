@@ -13,7 +13,7 @@ from pathlib import Path
 
 import typer
 
-from ask_llm.config.cli_session import (
+from ask_llm.cli.session import (
     LoadResult,
     gate_api_key_or_exit,
     load_cli_session,

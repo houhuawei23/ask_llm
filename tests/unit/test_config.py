@@ -9,7 +9,7 @@ import yaml
 from ask_llm.config.loader import ConfigLoader
 from ask_llm.config.manager import ConfigManager
 from ask_llm.config.unified_config import UnifiedConfig
-from ask_llm.core.models import ProviderConfig
+from ask_llm.config.models import ProviderConfig
 
 
 class TestConfigLoader:

@@ -5,7 +5,7 @@ from typing import Any
 from loguru import logger
 from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, model_validator
 
-from ask_llm.core.models import ProviderConfig
+from ask_llm.config.models import ProviderConfig
 
 
 class GeneralConfig(BaseModel):

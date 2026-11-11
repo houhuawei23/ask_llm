@@ -173,7 +173,7 @@ def apply_interactive_key(config_manager: ConfigManager, provider_name: str, key
     conventional env var — a documented engine contract: llm-engine resolves
     ``${VAR}`` placeholders in providers.yml from ``os.environ`` — and
     invalidates cached provider adapters built from the old/empty key
-    (cli_session's gate did this; interactive_config previously didn't, so
+    (cli.session's gate did this; interactive_config previously didn't, so
     batch flows could keep calling with a stale empty-key adapter).
     """
     config_manager.apply_overrides(api_key=key)
@@ -314,7 +314,7 @@ class InteractiveConfigHelper:
                 provider_config = self.config_manager.get_provider_config(provider_name)
             else:
                 # Prompt user for API key via getpass so the secret is never
-                # echoed into the terminal (same standard as cli_session).
+                # echoed into the terminal (same standard as cli.session).
                 entered_key = getpass.getpass(f"Enter API key for {provider_name}: ").strip()
 
                 if not entered_key:

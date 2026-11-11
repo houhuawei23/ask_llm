@@ -209,7 +209,7 @@ def test_export_split_rejects_file_output(tmp_path):
 
 
 def _make_app_config():
-    from ask_llm.core.models import ProviderConfig
+    from ask_llm.config.models import ProviderConfig
 
     return UnifiedConfig(
         default_provider="openai",
@@ -283,7 +283,7 @@ class TestValidationAndSplit:
 
     def test_validate_models_does_not_mutate_shared_config(self, capsys):
         from ask_llm.config.manager import ConfigManager
-        from ask_llm.core.models import ProviderConfig
+        from ask_llm.config.models import ProviderConfig
         from ask_llm.services.batch_service import _validate_models
         from ask_llm.utils.provider_cache import ProviderAdapterCache
 
@@ -377,7 +377,7 @@ class TestAudit56Validation:
     def _app_config(self):
         from ask_llm.config.manager import ConfigManager
         from ask_llm.config.unified_config import UnifiedConfig
-        from ask_llm.core.models import ProviderConfig
+        from ask_llm.config.models import ProviderConfig
 
         unified_config = UnifiedConfig(
             default_provider="openai",
@@ -462,7 +462,7 @@ def test_validate_models_probes_keyless_provider():
     """ollama-style keyless providers are probed, not rejected for the key."""
     from ask_llm.config.manager import ConfigManager
     from ask_llm.config.unified_config import UnifiedConfig
-    from ask_llm.core.models import ProviderConfig
+    from ask_llm.config.models import ProviderConfig
     from ask_llm.services.batch_service import _validate_models
     from ask_llm.utils.provider_cache import ProviderAdapterCache
 

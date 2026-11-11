@@ -85,7 +85,7 @@ def test_benchmark_json_export_dumps(benchmark, count):
 @pytest.mark.benchmark
 def test_benchmark_provider_adapter_cache_hit(benchmark):
     """Benchmark provider adapter cache hit path."""
-    from ask_llm.core.models import ProviderConfig
+    from ask_llm.config.models import ProviderConfig
 
     ProviderAdapterCache.clear()
     config = ProviderConfig(

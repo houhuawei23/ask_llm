@@ -4,8 +4,8 @@ from typing import Any
 
 from loguru import logger
 
+from ask_llm.config.models import ProviderConfig
 from ask_llm.config.unified_config import UnifiedConfig
-from ask_llm.core.models import ProviderConfig
 
 
 class ConfigManager:

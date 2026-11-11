@@ -4,7 +4,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from ask_llm.core.models import ProviderConfig
+from ask_llm.config.models import ProviderConfig
 from ask_llm.utils.provider_cache import ProviderAdapterCache
 
 

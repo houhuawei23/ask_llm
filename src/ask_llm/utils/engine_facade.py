@@ -17,11 +17,11 @@ from typing import Any
 
 from loguru import logger
 
+from ask_llm.config.models import ProviderConfig
 from ask_llm.config.providers_catalog import (
     load_first_providers_yml,
     runtime_providers_yml_paths,
 )
-from ask_llm.core.models import ProviderConfig
 from ask_llm.core.protocols import LLMProviderProtocol
 from ask_llm.core.provider_adapter import LiteLLMProviderAdapter
 

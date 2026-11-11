@@ -9,7 +9,7 @@ import pytest
 
 from ask_llm.core.batch_models import BatchResult, BatchTask, ModelConfig, TaskStatus
 from ask_llm.core.batch_processor import GlobalBatchProcessor
-from ask_llm.core.models import ProviderConfig
+from ask_llm.config.models import ProviderConfig
 from ask_llm.core.provider_manager import build_provider_cache
 from ask_llm.config.unified_config import RateLimitConfig
 from ask_llm.core.error_keywords import ErrorCategory

@@ -1,7 +1,7 @@
 """Pure API-key checks shared by the CLI gate and the batch runner.
 
 No ``typer`` / console I/O here: the interactive CLI gate lives in
-``config.cli_session``; this module only classifies keys and raises
+``cli.session``; this module only classifies keys and raises
 :class:`UnresolvedAPIKeyError` for service-layer fail-fast paths.
 """
 

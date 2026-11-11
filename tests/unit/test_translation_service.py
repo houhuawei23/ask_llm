@@ -10,7 +10,7 @@ import pytest
 from ask_llm.config.unified_config import UnifiedConfig
 
 from ask_llm.core.batch_models import BatchTask, ModelConfig
-from ask_llm.core.models import ProviderConfig
+from ask_llm.config.models import ProviderConfig
 from ask_llm.core.text_splitter import TextChunk
 from ask_llm.services.translation_service import TranslationOptions, TranslationService
 

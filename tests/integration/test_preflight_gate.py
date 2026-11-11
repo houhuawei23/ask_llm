@@ -13,10 +13,10 @@ import pytest
 import typer
 from unittest.mock import patch
 
-from ask_llm.config.cli_session import preflight_or_exit
+from ask_llm.cli.session import preflight_or_exit
 from ask_llm.config.manager import ConfigManager
 from ask_llm.config.unified_config import UnifiedConfig
-from ask_llm.core.models import ProviderConfig
+from ask_llm.config.models import ProviderConfig
 from ask_llm.utils.provider_cache import ProviderAdapterCache
 
 

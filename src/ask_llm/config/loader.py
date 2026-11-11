@@ -21,9 +21,12 @@ from loguru import logger
 
 from ask_llm.config.env import _apply_env_overrides, resolve_env_vars
 from ask_llm.config.merge import _deep_merge, record_leaves
-from ask_llm.config.providers_catalog import _load_providers_yml
+from ask_llm.config.providers_catalog import (
+    _load_providers_yml,
+    load_first_providers_yml,
+    runtime_providers_yml_paths,
+)
 from ask_llm.config.unified_config import UnifiedConfig
-from ask_llm.utils.engine_facade import load_engine_providers_config
 
 
 class LoadResult:
@@ -265,10 +268,19 @@ class ConfigLoader:
 
             base_url = provider_config.get("base_url", "")
             if not base_url:
-                # providers.yml catalog fallback (via the engine facade seam, P4.6).
-                providers_config = load_engine_providers_config()
-                if name in providers_config.get("providers", {}):
-                    base_url = providers_config["providers"][name].get("base_url", "")
+                # providers.yml runtime catalog fallback (env override, user
+                # config dir, packaged copy — never cwd). Inlined here so the
+                # config layer does not depend on the engine seam (utils → core).
+                try:
+                    catalog, _src = load_first_providers_yml(paths=runtime_providers_yml_paths())
+                except Exception as e:
+                    logger.warning(
+                        f"providers.yml catalog unavailable ({e}); no base_url fallback data."
+                    )
+                    catalog = {}
+                catalog_data: dict = catalog or {}
+                if name in catalog_data.get("providers", {}):
+                    base_url = catalog_data["providers"][name].get("base_url", "")
 
             if not base_url:
                 raise ValueError(

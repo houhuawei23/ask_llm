@@ -10,7 +10,7 @@ from unittest.mock import MagicMock, patch
 
 from pydantic import SecretStr
 
-from ask_llm.core.models import ProviderConfig
+from ask_llm.config.models import ProviderConfig
 from ask_llm.utils.engine_facade import (
     create_engine_adapter,
     load_engine_providers_config,

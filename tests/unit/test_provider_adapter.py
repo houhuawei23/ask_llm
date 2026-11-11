@@ -16,7 +16,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 from pydantic import SecretStr
 
-from ask_llm.core.models import ProviderConfig
+from ask_llm.config.models import ProviderConfig
 from ask_llm.core.processor import RequestProcessor
 from ask_llm.core.protocols import ReasoningChunk, TokenUsage
 from ask_llm.core.provider_adapter import (

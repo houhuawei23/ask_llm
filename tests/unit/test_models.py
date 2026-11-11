@@ -2,11 +2,11 @@
 
 import pytest
 
+from ask_llm.config.models import ProviderConfig
 from ask_llm.config.unified_config import UnifiedConfig
 from pydantic import ValidationError
 
 from ask_llm.core.models import (
-    ProviderConfig,
     ChatMessage,
     ChatHistory,
     MessageRole,
@@ -56,7 +56,7 @@ class TestProviderConfig:
         """
         from unittest.mock import patch
 
-        with patch("ask_llm.core.models.logger") as mock_logger:
+        with patch("ask_llm.config.models.logger") as mock_logger:
             config = ProviderConfig(
                 api_provider="deepseek",
                 api_key="${DEEPSEEK_API_KEY}",
@@ -73,7 +73,7 @@ class TestProviderConfig:
         """A key containing an embedded ${VAR} also warns."""
         from unittest.mock import patch
 
-        with patch("ask_llm.core.models.logger") as mock_logger:
+        with patch("ask_llm.config.models.logger") as mock_logger:
             config = ProviderConfig(
                 api_provider="test",
                 api_key="prefix-${MISSING_VAR}-suffix",

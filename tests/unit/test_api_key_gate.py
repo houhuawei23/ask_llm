@@ -17,7 +17,7 @@ from ask_llm.utils.api_key_gate import (
 def _config_manager_with_key(provider: str, api_key: str) -> MagicMock:
     cm = MagicMock()
     cm.unified_config = None
-    from ask_llm.core.models import ProviderConfig
+    from ask_llm.config.models import ProviderConfig
 
     cm.get_provider_config.return_value = ProviderConfig(
         api_provider=provider,

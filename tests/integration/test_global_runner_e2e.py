@@ -23,7 +23,7 @@ from ask_llm.core.batch_models import BatchResult, BatchTask, ModelConfig, TaskS
 from ask_llm.core.command_runner import compute_checkpoint_digest, run_with_checkpoint
 from ask_llm.core.command_runner import run_global_batch_tasks
 from ask_llm.config.unified_config import UnifiedConfig
-from ask_llm.core.models import ProviderConfig
+from ask_llm.config.models import ProviderConfig
 from ask_llm.utils.provider_cache import ProviderAdapterCache
 
 

@@ -9,7 +9,7 @@ import pytest
 from ask_llm.config.manager import ConfigManager
 from ask_llm.core.batch_models import ModelConfig
 from ask_llm.config.unified_config import UnifiedConfig
-from ask_llm.core.models import ProviderConfig
+from ask_llm.config.models import ProviderConfig
 from ask_llm.utils.preflight import (
     PREFLIGHT_TIMEOUT_SECONDS,
     check_provider_pair,
