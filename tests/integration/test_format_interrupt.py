@@ -16,8 +16,8 @@ from unittest.mock import MagicMock
 
 from ask_llm.config.context import set_config
 from ask_llm.config.loader import ConfigLoader
-from ask_llm.core.format_checkpoint import FormatCheckpoint
-from ask_llm.core.md_body_formatter import BodyFormatter
+from ask_llm.mdformat.checkpoint import FormatCheckpoint
+from ask_llm.mdformat.body_formatter import BodyFormatter
 from ask_llm.core.models import ProcessingResult, RequestMetadata
 from ask_llm.engine.processor import RequestProcessor
 from ask_llm.core.protocols import LLMProviderProtocol
@@ -155,8 +155,8 @@ class TestTitleCheckpointModel:
     """Title checkpoints must record the real model (P0 #2)."""
 
     def test_checkpoint_carries_model_for_digest_verify(self, tmp_path):
-        from ask_llm.core.format_checkpoint import compute_format_digest, generate_checkpoint_path
-        from ask_llm.core.md_heading_formatter import HeadingExtractor, HeadingFormatter
+        from ask_llm.mdformat.checkpoint import compute_format_digest, generate_checkpoint_path
+        from ask_llm.mdformat.heading_formatter import HeadingExtractor, HeadingFormatter
 
         set_config(ConfigLoader.load())
         source = tmp_path / "paper.md"

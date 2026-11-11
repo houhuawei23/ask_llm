@@ -277,7 +277,7 @@ def estimate_format_run(
     output_multiplier = OUTPUT_TOKEN_MULTIPLIERS.get(
         TaskKind.FORMAT, OUTPUT_TOKEN_MULTIPLIERS[TaskKind.BATCH]
     )
-    from ask_llm.core.md_heading_formatter import HeadingExtractor
+    from ask_llm.mdformat.heading_formatter import HeadingExtractor
 
     for path in file_paths:
         path = Path(path)

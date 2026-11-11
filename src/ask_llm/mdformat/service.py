@@ -22,18 +22,18 @@ from rich.progress import (
 )
 
 from ask_llm.config.context import get_config_or_none
-from ask_llm.core.format_checkpoint import (
+from ask_llm.mdformat.checkpoint import (
     CHECKPOINT_VERSION,
     FormatCheckpoint,
     compute_format_digest,
 )
-from ask_llm.core.format_markdown_file import (
+from ask_llm.mdformat.pipeline import (
     FormatMarkdownOutcome,
     format_body_markdown_file,
     format_one_markdown_file,
 )
-from ask_llm.core.md_body_formatter import BodyFormatter
-from ask_llm.core.md_heading_formatter import (
+from ask_llm.mdformat.body_formatter import BodyFormatter
+from ask_llm.mdformat.heading_formatter import (
     HeadingApplier,
     HeadingExtractor,
     HeadingFormatter,

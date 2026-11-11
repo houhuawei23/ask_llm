@@ -6,8 +6,8 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from ask_llm.core.format_checkpoint import CHECKPOINT_VERSION
-from ask_llm.services.format_service import FormatService
+from ask_llm.mdformat.checkpoint import CHECKPOINT_VERSION
+from ask_llm.mdformat.service import FormatService
 
 
 @pytest.fixture
@@ -41,11 +41,11 @@ def test_resume_body_checkpoint_success_removes_checkpoint(service, mock_config,
     result.checkpoint_path = None
 
     with (
-        patch("ask_llm.services.format_service.get_config_or_none") as mock_get_config,
-        patch("ask_llm.services.format_service.FormatCheckpoint") as mock_cls,
-        patch("ask_llm.services.format_service.BodyFormatter") as mock_bf,
-        patch("ask_llm.services.format_service.FileHandler") as mock_fh,
-        patch("ask_llm.services.format_service.os.remove") as mock_remove,
+        patch("ask_llm.mdformat.service.get_config_or_none") as mock_get_config,
+        patch("ask_llm.mdformat.service.FormatCheckpoint") as mock_cls,
+        patch("ask_llm.mdformat.service.BodyFormatter") as mock_bf,
+        patch("ask_llm.mdformat.service.FileHandler") as mock_fh,
+        patch("ask_llm.mdformat.service.os.remove") as mock_remove,
     ):
         mock_get_config.return_value = mock_config
         mock_cls.load.return_value = mock_checkpoint
@@ -80,12 +80,12 @@ def test_resume_body_checkpoint_remove_failure_warns(service, mock_config, tmp_p
     result.checkpoint_path = None
 
     with (
-        patch("ask_llm.services.format_service.get_config_or_none") as mock_get_config,
-        patch("ask_llm.services.format_service.FormatCheckpoint") as mock_cls,
-        patch("ask_llm.services.format_service.BodyFormatter") as mock_bf,
-        patch("ask_llm.services.format_service.FileHandler") as mock_fh,
-        patch("ask_llm.services.format_service.os.remove") as mock_remove,
-        patch("ask_llm.services.format_service.console") as mock_console,
+        patch("ask_llm.mdformat.service.get_config_or_none") as mock_get_config,
+        patch("ask_llm.mdformat.service.FormatCheckpoint") as mock_cls,
+        patch("ask_llm.mdformat.service.BodyFormatter") as mock_bf,
+        patch("ask_llm.mdformat.service.FileHandler") as mock_fh,
+        patch("ask_llm.mdformat.service.os.remove") as mock_remove,
+        patch("ask_llm.mdformat.service.console") as mock_console,
     ):
         mock_get_config.return_value = mock_config
         mock_cls.load.return_value = mock_checkpoint
@@ -126,13 +126,13 @@ def test_resume_title_checkpoint_supported(service, mock_config, tmp_path):
     result.checkpoint_path = None
 
     with (
-        patch("ask_llm.services.format_service.get_config_or_none") as mock_get_config,
-        patch("ask_llm.services.format_service.FormatCheckpoint") as mock_cls,
-        patch("ask_llm.services.format_service.HeadingFormatter") as mock_hf,
-        patch("ask_llm.services.format_service.HeadingExtractor") as mock_hex,
-        patch("ask_llm.services.format_service.HeadingApplier") as mock_happ,
-        patch("ask_llm.services.format_service.FileHandler") as mock_fh,
-        patch("ask_llm.services.format_service.os.remove") as mock_remove,
+        patch("ask_llm.mdformat.service.get_config_or_none") as mock_get_config,
+        patch("ask_llm.mdformat.service.FormatCheckpoint") as mock_cls,
+        patch("ask_llm.mdformat.service.HeadingFormatter") as mock_hf,
+        patch("ask_llm.mdformat.service.HeadingExtractor") as mock_hex,
+        patch("ask_llm.mdformat.service.HeadingApplier") as mock_happ,
+        patch("ask_llm.mdformat.service.FileHandler") as mock_fh,
+        patch("ask_llm.mdformat.service.os.remove") as mock_remove,
     ):
         mock_get_config.return_value = mock_config
         mock_cls.load.return_value = mock_checkpoint
@@ -169,11 +169,11 @@ def test_resume_body_partial_failure_keeps_checkpoint(service, mock_config, tmp_
     result.checkpoint_path = str(checkpoint_path)
 
     with (
-        patch("ask_llm.services.format_service.get_config_or_none") as mock_get_config,
-        patch("ask_llm.services.format_service.FormatCheckpoint") as mock_cls,
-        patch("ask_llm.services.format_service.BodyFormatter") as mock_bf,
-        patch("ask_llm.services.format_service.FileHandler") as mock_fh,
-        patch("ask_llm.services.format_service.os.remove") as mock_remove,
+        patch("ask_llm.mdformat.service.get_config_or_none") as mock_get_config,
+        patch("ask_llm.mdformat.service.FormatCheckpoint") as mock_cls,
+        patch("ask_llm.mdformat.service.BodyFormatter") as mock_bf,
+        patch("ask_llm.mdformat.service.FileHandler") as mock_fh,
+        patch("ask_llm.mdformat.service.os.remove") as mock_remove,
     ):
         mock_get_config.return_value = mock_config
         mock_cls.load.return_value = mock_checkpoint
@@ -201,7 +201,7 @@ def _write_source(tmp_path):
 
 
 def _digest_for(src):
-    from ask_llm.core.format_checkpoint import compute_format_digest
+    from ask_llm.mdformat.checkpoint import compute_format_digest
 
     return compute_format_digest(
         src,
@@ -237,7 +237,7 @@ def test_format_checkpoint_digest_mismatch_refuses_resume(service, tmp_path):
     mock_checkpoint.failed_chunks = []
     mock_checkpoint.successful_chunks = []
 
-    with patch("ask_llm.services.format_service.FormatCheckpoint") as mock_cls:
+    with patch("ask_llm.mdformat.service.FormatCheckpoint") as mock_cls:
         mock_cls.load.return_value = mock_checkpoint
         with pytest.raises(RuntimeError, match="不一致"):
             service.resume_from_checkpoint(str(cp_path), output=None, inplace=True, force=True)
@@ -251,7 +251,7 @@ def test_format_checkpoint_legacy_version_refused(service, tmp_path):
     mock_checkpoint = MagicMock()
     mock_checkpoint.version = 3
 
-    with patch("ask_llm.services.format_service.FormatCheckpoint") as mock_cls:
+    with patch("ask_llm.mdformat.service.FormatCheckpoint") as mock_cls:
         mock_cls.load.return_value = mock_checkpoint
         with pytest.raises(RuntimeError, match="版本过旧"):
             service.resume_from_checkpoint(str(cp_path), output=None, inplace=False, force=False)
@@ -275,10 +275,10 @@ def test_inplace_resume_with_failed_chunks_writes_backup(service, mock_config, t
     mock_checkpoint.successful_chunks = [MagicMock()]
 
     with (
-        patch("ask_llm.services.format_service.get_config_or_none") as mock_get_config,
-        patch("ask_llm.services.format_service.FormatCheckpoint") as mock_cls,
-        patch("ask_llm.services.format_service.BodyFormatter") as mock_bf,
-        patch("ask_llm.services.format_service.FileHandler") as mock_fh,
+        patch("ask_llm.mdformat.service.get_config_or_none") as mock_get_config,
+        patch("ask_llm.mdformat.service.FormatCheckpoint") as mock_cls,
+        patch("ask_llm.mdformat.service.BodyFormatter") as mock_bf,
+        patch("ask_llm.mdformat.service.FileHandler") as mock_fh,
     ):
         mock_get_config.return_value = mock_config
         mock_cls.load.return_value = mock_checkpoint
@@ -315,11 +315,11 @@ def test_resume_clean_success_returns_ok_outcome(service, mock_config, tmp_path)
     mock_checkpoint.successful_chunks = [MagicMock()]
 
     with (
-        patch("ask_llm.services.format_service.get_config_or_none") as mock_get_config,
-        patch("ask_llm.services.format_service.FormatCheckpoint") as mock_cls,
-        patch("ask_llm.services.format_service.BodyFormatter") as mock_bf,
-        patch("ask_llm.services.format_service.FileHandler"),
-        patch("ask_llm.services.format_service.os.remove") as mock_remove,
+        patch("ask_llm.mdformat.service.get_config_or_none") as mock_get_config,
+        patch("ask_llm.mdformat.service.FormatCheckpoint") as mock_cls,
+        patch("ask_llm.mdformat.service.BodyFormatter") as mock_bf,
+        patch("ask_llm.mdformat.service.FileHandler"),
+        patch("ask_llm.mdformat.service.os.remove") as mock_remove,
     ):
         mock_get_config.return_value = mock_config
         mock_cls.load.return_value = mock_checkpoint
@@ -340,7 +340,7 @@ def test_resume_with_changed_current_model_refuses(service, tmp_path):
     cp_path = tmp_path / "doc.md.body_checkpoint.json"
     cp_path.write_text("{}", encoding="utf-8")
 
-    from ask_llm.core.format_checkpoint import compute_format_digest
+    from ask_llm.mdformat.checkpoint import compute_format_digest
 
     mock_checkpoint = MagicMock()
     mock_checkpoint.version = CHECKPOINT_VERSION
@@ -360,7 +360,7 @@ def test_resume_with_changed_current_model_refuses(service, tmp_path):
     mock_checkpoint.failed_chunks = []
     mock_checkpoint.successful_chunks = []
 
-    with patch("ask_llm.services.format_service.FormatCheckpoint") as mock_cls:
+    with patch("ask_llm.mdformat.service.FormatCheckpoint") as mock_cls:
         mock_cls.load.return_value = mock_checkpoint
         with pytest.raises(RuntimeError, match="不一致"):
             service.resume_from_checkpoint(
@@ -379,7 +379,7 @@ def test_resume_with_matching_current_options_succeeds(service, tmp_path, mock_c
     cp_path = tmp_path / "doc.md.body_checkpoint.json"
     cp_path.write_text("{}", encoding="utf-8")
 
-    from ask_llm.core.format_checkpoint import compute_format_digest
+    from ask_llm.mdformat.checkpoint import compute_format_digest
 
     mock_checkpoint = MagicMock()
     mock_checkpoint.version = CHECKPOINT_VERSION
@@ -401,11 +401,11 @@ def test_resume_with_matching_current_options_succeeds(service, tmp_path, mock_c
     body_result = _make_body_result()
 
     with (
-        patch("ask_llm.services.format_service.get_config_or_none") as mock_get_config,
-        patch("ask_llm.services.format_service.FormatCheckpoint") as mock_cls,
-        patch("ask_llm.services.format_service.BodyFormatter") as mock_bf,
-        patch("ask_llm.services.format_service.FileHandler") as mock_fh,
-        patch("ask_llm.services.format_service.load_prompt_template", return_value="PROMPT"),
+        patch("ask_llm.mdformat.service.get_config_or_none") as mock_get_config,
+        patch("ask_llm.mdformat.service.FormatCheckpoint") as mock_cls,
+        patch("ask_llm.mdformat.service.BodyFormatter") as mock_bf,
+        patch("ask_llm.mdformat.service.FileHandler") as mock_fh,
+        patch("ask_llm.mdformat.service.load_prompt_template", return_value="PROMPT"),
     ):
         mock_get_config.return_value = mock_config
         mock_cls.load.return_value = mock_checkpoint
@@ -426,7 +426,7 @@ def test_resume_with_matching_current_options_succeeds(service, tmp_path, mock_c
 def test_sequential_run_continues_after_single_file_error(tmp_path, monkeypatch):
     """M9/2.25: one unexpected per-file error in a sequential multi-file run
     must not abort the remaining files."""
-    import ask_llm.services.format_service as fs_mod
+    import ask_llm.mdformat.service as fs_mod
 
     calls: list[str] = []
 

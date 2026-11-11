@@ -88,7 +88,7 @@ class TestConsumerEquivalence:
     """Legacy classmethods delegate to MarkdownStructure identically."""
 
     def test_heading_extractor_matches_parser(self):
-        from ask_llm.core.md_heading_formatter import HeadingExtractor
+        from ask_llm.mdformat.heading_formatter import HeadingExtractor
 
         text = "---\nt: x\n---\n# A\n```\n# fake\n```\n## B\n"
         headings = HeadingExtractor.extract(text)

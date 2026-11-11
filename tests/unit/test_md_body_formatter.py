@@ -8,12 +8,12 @@ import pytest
 
 from ask_llm.config.context import set_config
 from ask_llm.config.loader import ConfigLoader
-from ask_llm.core.format_checkpoint import (
+from ask_llm.mdformat.checkpoint import (
     FailedChunkInfo,
     FormatCheckpoint,
     SuccessfulChunkInfo,
 )
-from ask_llm.core.md_body_formatter import BodyFormatter
+from ask_llm.mdformat.body_formatter import BodyFormatter
 from ask_llm.core.models import ProcessingResult, RequestMetadata
 from ask_llm.engine.processor import RequestProcessor
 from ask_llm.core.protocols import LLMProviderProtocol

@@ -1,4 +1,4 @@
-"""Unit tests for ask_llm.core.format_markdown_file.
+"""Unit tests for ask_llm.mdformat.pipeline.
 
 BodyFormatter / HeadingFormatter execution is mocked; file I/O runs against
 ``tmp_path`` so output-path resolution and on-disk behavior are real.
@@ -10,14 +10,14 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from ask_llm.core.format_checkpoint import FailedChunkInfo
-from ask_llm.core.format_markdown_file import (
+from ask_llm.mdformat.checkpoint import FailedChunkInfo
+from ask_llm.mdformat.pipeline import (
     format_body_markdown_file,
     format_one_markdown_file,
 )
-from ask_llm.core.md_body_formatter import BodyFormatStats
+from ask_llm.mdformat.body_formatter import BodyFormatStats
 
-MODULE = "ask_llm.core.format_markdown_file"
+MODULE = "ask_llm.mdformat.pipeline"
 
 
 def make_md_file(tmp_path, name="doc.md", content="# Title\n\nSome body text.\n"):

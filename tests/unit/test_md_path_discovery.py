@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from ask_llm.utils.md_path_discovery import discover_markdown_files
+from ask_llm.mdformat.path_discovery import discover_markdown_files
 
 
 class TestDiscoverMarkdownFiles:
@@ -98,7 +98,7 @@ class TestAudit48RecursiveGlob:
     """Audit 4.8: '**' patterns recurse; _resolve_config_path expands '~'."""
 
     def test_doublestar_glob_recurses_into_subdirectories(self, tmp_path):
-        from ask_llm.utils.md_path_discovery import _expand_glob_or_literal
+        from ask_llm.mdformat.path_discovery import _expand_glob_or_literal
 
         (tmp_path / "top.md").write_text("# top", encoding="utf-8")
         nested = tmp_path / "a" / "b"

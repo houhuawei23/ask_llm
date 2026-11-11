@@ -11,8 +11,8 @@ from pathlib import Path
 from loguru import logger
 
 from ask_llm.config.context import get_config_or_none
-from ask_llm.core.chunked_llm_job import ChunkedLLMJob
-from ask_llm.core.format_checkpoint import (
+from ask_llm.mdformat.chunked_llm_job import ChunkedLLMJob
+from ask_llm.mdformat.checkpoint import (
     FailedChunkInfo,
     FormatCheckpoint,
     SuccessfulChunkInfo,

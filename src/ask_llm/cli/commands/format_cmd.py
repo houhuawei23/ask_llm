@@ -13,14 +13,14 @@ from ask_llm.cli.session import preflight_or_exit
 from ask_llm.config.loader import LoadResult
 from ask_llm.core.constants import MAX_CONCURRENCY
 from ask_llm.engine.processor import RequestProcessor
-from ask_llm.services.format_service import (
+from ask_llm.mdformat.service import (
     FormatOptions,
     FormatService,
     run_format,
 )
 from ask_llm.utils.console import console
 from ask_llm.utils.engine_facade import create_engine_adapter
-from ask_llm.utils.md_path_discovery import discover_markdown_files
+from ask_llm.mdformat.path_discovery import discover_markdown_files
 from ask_llm.translation.path_resolver import OutputTargetError, validate_multi_input_output
 from ask_llm.utils.pricing import format_cost_estimate
 

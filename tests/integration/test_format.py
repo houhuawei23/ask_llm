@@ -8,7 +8,7 @@ import pytest
 
 from ask_llm.config.context import set_config
 from ask_llm.config.loader import ConfigLoader
-from ask_llm.core.md_heading_formatter import (
+from ask_llm.mdformat.heading_formatter import (
     HeadingApplier,
     HeadingExtractor,
     HeadingFormatter,

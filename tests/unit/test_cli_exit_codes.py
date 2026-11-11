@@ -140,7 +140,7 @@ def _patch_format_run(monkeypatch):
 
 def test_format_failed_files_exit_nonzero(monkeypatch, tmp_path):
     """H2: failed_count > 0 must map to exit 1 (was: always exit 0)."""
-    from ask_llm.services.format_service import FormatRunStats
+    from ask_llm.mdformat.service import FormatRunStats
 
     format_cmd = _patch_format_run(monkeypatch)
     doc = tmp_path / "doc.md"
@@ -156,7 +156,7 @@ def test_format_failed_files_exit_nonzero(monkeypatch, tmp_path):
 
 
 def test_format_all_success_exits_zero(monkeypatch, tmp_path):
-    from ask_llm.services.format_service import FormatRunStats
+    from ask_llm.mdformat.service import FormatRunStats
 
     format_cmd = _patch_format_run(monkeypatch)
     doc = tmp_path / "doc.md"

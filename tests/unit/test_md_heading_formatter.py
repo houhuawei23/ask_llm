@@ -9,7 +9,7 @@ import pytest
 
 from ask_llm.config.context import set_config
 from ask_llm.config.loader import ConfigLoader
-from ask_llm.core.md_heading_formatter import (
+from ask_llm.mdformat.heading_formatter import (
     HeadingApplier,
     HeadingExtractor,
     HeadingFormatter,
@@ -463,7 +463,7 @@ class TestHeadingResume:
         set_config(load_result)
 
     def test_resume_from_checkpoint_merges_results(self, tmp_path):
-        from ask_llm.core.format_checkpoint import (
+        from ask_llm.mdformat.checkpoint import (
             FailedChunkInfo,
             FormatCheckpoint,
             SuccessfulChunkInfo,
@@ -534,7 +534,7 @@ class TestHeadingResume:
 
     def test_resume_restores_recorded_context_headings(self, tmp_path, monkeypatch):
         """Audit 3.5: retried heading batches regain their level-reference."""
-        from ask_llm.core.format_checkpoint import FailedChunkInfo, FormatCheckpoint
+        from ask_llm.mdformat.checkpoint import FailedChunkInfo, FormatCheckpoint
 
         checkpoint_path = tmp_path / "title_checkpoint.json"
         FormatCheckpoint(
@@ -584,7 +584,7 @@ class TestHeadingResume:
         """Early v4 checkpoints (no recorded context) keep the legacy behavior."""
         import json as _json
 
-        from ask_llm.core.format_checkpoint import CHECKPOINT_VERSION, FormatCheckpoint
+        from ask_llm.mdformat.checkpoint import CHECKPOINT_VERSION, FormatCheckpoint
 
         checkpoint_path = tmp_path / "title_checkpoint.json"
         payload = {
@@ -631,7 +631,7 @@ class TestHeadingResume:
 
     def test_failed_chunk_context_roundtrip(self):
         """context_headings survives save/load; absent field defaults to []."""
-        from ask_llm.core.format_checkpoint import FailedChunkInfo, FormatCheckpoint
+        from ask_llm.mdformat.checkpoint import FailedChunkInfo, FormatCheckpoint
 
         fc = FailedChunkInfo(
             chunk_id=2,

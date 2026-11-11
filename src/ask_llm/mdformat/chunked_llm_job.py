@@ -20,7 +20,7 @@ from typing import Any, TypeVar
 from loguru import logger
 
 from ask_llm.engine.concurrent import BoundedRetryRunner
-from ask_llm.core.format_checkpoint import (
+from ask_llm.mdformat.checkpoint import (
     CHECKPOINT_VERSION,
     FailedChunkInfo,
     FormatCheckpoint,

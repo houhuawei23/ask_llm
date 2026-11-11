@@ -7,15 +7,15 @@ checkpoint writing runs against ``tmp_path``. The processor is the only mock
 
 from __future__ import annotations
 
-import ask_llm.core.chunked_llm_job
+import ask_llm.mdformat.chunked_llm_job
 from dataclasses import dataclass
 from unittest.mock import MagicMock, patch
 
 import pytest
 
-from ask_llm.core.chunked_llm_job import ChunkedLLMJob
+from ask_llm.mdformat.chunked_llm_job import ChunkedLLMJob
 from ask_llm.engine.concurrent import RunMetrics
-from ask_llm.core.format_checkpoint import (
+from ask_llm.mdformat.checkpoint import (
     CHECKPOINT_VERSION,
     FailedChunkInfo,
     FormatCheckpoint,
@@ -139,8 +139,8 @@ class TestRunUnits:
     def test_routes_concurrency_and_retry_settings_to_runner(self):
         job = EchoJob(concurrency=8, retries=2)
         with (
-            patch("ask_llm.core.chunked_llm_job.BoundedRetryRunner") as mock_runner_cls,
-            patch.object(ask_llm.core.chunked_llm_job, "logger"),
+            patch("ask_llm.mdformat.chunked_llm_job.BoundedRetryRunner") as mock_runner_cls,
+            patch.object(ask_llm.mdformat.chunked_llm_job, "logger"),
         ):
             mock_runner = mock_runner_cls.return_value
             mock_runner.run_with_metrics.return_value = ([], RunMetrics())
@@ -188,7 +188,7 @@ class TestRunUnits:
                 )
 
         job = EchoJob(concurrency=2)
-        with patch("ask_llm.core.chunked_llm_job.BoundedRetryRunner", InterruptingRunner):
+        with patch("ask_llm.mdformat.chunked_llm_job.BoundedRetryRunner", InterruptingRunner):
             results, interrupted = job._run_units(
                 make_units(1),
                 job.worker,
