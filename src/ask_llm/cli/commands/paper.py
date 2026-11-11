@@ -22,7 +22,7 @@ from ask_llm.cli.options import (
 from ask_llm.cli.session import preflight_or_exit
 from ask_llm.config.unified_config import PaperConfig
 from ask_llm.core.constants import MAX_CONCURRENCY
-from ask_llm.services.paper_service import PaperExplainOptions, PaperService
+from ask_llm.paper.service import PaperExplainOptions, PaperService
 from ask_llm.utils.console import console
 
 

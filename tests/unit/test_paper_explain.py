@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from ask_llm.core.paper_explain_pipeline import PaperExplainPipelineConfig
-from ask_llm.core.paper_explain import (
+from ask_llm.paper.pipeline import PaperExplainPipelineConfig
+from ask_llm.paper.explain import (
     _exclude_name,
     build_bundle_from_directory,
     build_bundle_from_file,
@@ -287,7 +287,7 @@ def test_split_by_h2_ignores_headings_inside_code_fences():
 
 
 def _split_by_h2_raw(text: str):
-    from ask_llm.core.paper_explain import _split_by_h2
+    from ask_llm.paper.explain import _split_by_h2
 
     return _split_by_h2(text, keep_leading=False)
 
@@ -296,7 +296,7 @@ class TestAudit42CrlfOffsets:
     """Audit 4.2: CRLF files must not drift the protected-range offset math."""
 
     def test_crlf_fence_not_split_and_bodies_lf(self):
-        from ask_llm.core.paper_explain import split_markdown_ordered
+        from ask_llm.paper.explain import split_markdown_ordered
 
         text = (
             "# Paper\r\n"

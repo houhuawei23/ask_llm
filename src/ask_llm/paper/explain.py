@@ -11,7 +11,7 @@ import yaml
 from loguru import logger
 
 from ask_llm.core.markdown_structure import MarkdownStructure
-from ask_llm.core.paper_explain_pipeline import (
+from ask_llm.paper.pipeline import (
     PaperExplainPipelineConfig,
     merged_section_labels_zh,
     parse_section_job_key,

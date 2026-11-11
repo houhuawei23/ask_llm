@@ -10,8 +10,8 @@ from ask_llm.batch.models import BatchResult, BatchTask, ModelConfig, TaskStatus
 from ask_llm.config.unified_config import UnifiedConfig
 from ask_llm.config.models import ProviderConfig
 from ask_llm.core.models import RequestMetadata
-from ask_llm.core.paper_explain_pipeline import PaperExplainPipelineConfig
-from ask_llm.services.paper_service import PaperExplainOptions, PaperService
+from ask_llm.paper.pipeline import PaperExplainPipelineConfig
+from ask_llm.paper.service import PaperExplainOptions, PaperService
 
 
 def _result(task_id: int, status: TaskStatus, body: str = "answer") -> BatchResult:
@@ -93,16 +93,16 @@ class TestPartialSuccessPersistence:
 
         with (
             patch(
-                "ask_llm.services.paper_service.load_paper_explain_pipeline",
+                "ask_llm.paper.service.load_paper_explain_pipeline",
                 return_value=PaperExplainPipelineConfig.builtin(),
             ),
             patch(
-                "ask_llm.services.paper_service.load_providers_model_limits",
+                "ask_llm.paper.service.load_providers_model_limits",
                 return_value=({}, None),
             ),
             patch.object(service, "_render_job_prompt", return_value=("tpl", "prompt")),
             patch(
-                "ask_llm.services.paper_service.run_global_batch_tasks",
+                "ask_llm.paper.service.run_global_batch_tasks",
                 return_value=(
                     [
                         _result(0, TaskStatus.SUCCESS, "abstract answer"),
@@ -132,16 +132,16 @@ class TestPartialSuccessPersistence:
         service = _make_service()
         with (
             patch(
-                "ask_llm.services.paper_service.load_paper_explain_pipeline",
+                "ask_llm.paper.service.load_paper_explain_pipeline",
                 return_value=PaperExplainPipelineConfig.builtin(),
             ),
             patch(
-                "ask_llm.services.paper_service.load_providers_model_limits",
+                "ask_llm.paper.service.load_providers_model_limits",
                 return_value=({}, None),
             ),
             patch.object(service, "_render_job_prompt", return_value=("tpl", "prompt")),
             patch(
-                "ask_llm.services.paper_service.run_global_batch_tasks",
+                "ask_llm.paper.service.run_global_batch_tasks",
                 return_value=(
                     [
                         _result(0, TaskStatus.SUCCESS, "abstract answer"),

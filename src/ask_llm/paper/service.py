@@ -26,7 +26,7 @@ from ask_llm.core.binary_splitter import TokenBudget
 from ask_llm.batch.command_runner import run_global_batch_tasks
 from ask_llm.core.constants import OUTPUT_TOKEN_MULTIPLIERS, TaskKind
 from ask_llm.batch.execution_report import build_report_from_batch_results, export_execution_report
-from ask_llm.core.paper_explain import (
+from ask_llm.paper.explain import (
     PaperBundle,
     build_bundle_from_directory,
     build_bundle_from_file,
@@ -40,7 +40,7 @@ from ask_llm.core.paper_explain import (
     resolve_prompt_key,
     section_label_for_job,
 )
-from ask_llm.core.paper_explain_pipeline import (
+from ask_llm.paper.pipeline import (
     PaperExplainPipelineConfig,
     load_paper_explain_pipeline,
     parse_section_job_key,

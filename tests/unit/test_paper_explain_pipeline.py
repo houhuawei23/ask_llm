@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from ask_llm.core.paper_explain_pipeline import (
+from ask_llm.paper.pipeline import (
     FullPromptEntry,
     PaperExplainPipelineConfig,
     SectionCombo,
@@ -125,7 +125,7 @@ def test_resolved_section_prompts_for_extra_sections():
 
 
 def test_explain_output_filename_combo_slug():
-    from ask_llm.core.paper_explain import explain_output_filename
+    from ask_llm.paper.explain import explain_output_filename
 
     p = PaperExplainPipelineConfig.builtin()
     p = p.model_copy(
