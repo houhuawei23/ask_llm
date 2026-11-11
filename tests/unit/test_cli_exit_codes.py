@@ -58,7 +58,10 @@ def _patch_format_bootstrap(monkeypatch):
     prelude = _make_prelude()
     monkeypatch.setattr(format_cmd, "paid_command_prelude", mock.MagicMock(return_value=prelude))
     monkeypatch.setattr(format_cmd, "create_engine_adapter", mock.MagicMock())
-    monkeypatch.setattr(format_cmd, "RequestProcessor", mock.MagicMock())
+    # R1: patch the engine-bundle pieces so no pydantic validation runs on
+    # the MagicMock prelude (ModelConfig/FormatEngine replace RequestProcessor).
+    monkeypatch.setattr(format_cmd, "ModelConfig", mock.MagicMock())
+    monkeypatch.setattr(format_cmd, "FormatEngine", mock.MagicMock())
 
     resume = mock.MagicMock()
     fake_service = mock.MagicMock()
@@ -134,7 +137,10 @@ def _patch_format_run(monkeypatch):
     prelude = _make_prelude()
     monkeypatch.setattr(format_cmd, "paid_command_prelude", mock.MagicMock(return_value=prelude))
     monkeypatch.setattr(format_cmd, "create_engine_adapter", mock.MagicMock())
-    monkeypatch.setattr(format_cmd, "RequestProcessor", mock.MagicMock())
+    # R1: the format engine bundle replaces the bare RequestProcessor — patch
+    # its pieces so no pydantic validation runs on the MagicMock prelude.
+    monkeypatch.setattr(format_cmd, "ModelConfig", mock.MagicMock())
+    monkeypatch.setattr(format_cmd, "FormatEngine", mock.MagicMock())
     return format_cmd
 
 

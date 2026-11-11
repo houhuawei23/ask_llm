@@ -12,7 +12,10 @@ from ask_llm.cli.errors import cli_errors
 from ask_llm.cli.session import preflight_or_exit
 from ask_llm.config.loader import LoadResult
 from ask_llm.core.constants import MAX_CONCURRENCY
-from ask_llm.engine.processor import RequestProcessor
+from ask_llm.batch.processor import rate_limit_config_from
+from ask_llm.engine.task_executor import TaskExecutor
+from ask_llm.engine.task_models import ModelConfig
+from ask_llm.mdformat.chunked_llm_job import FormatEngine
 from ask_llm.mdformat.service import (
     FormatOptions,
     FormatService,
@@ -20,6 +23,7 @@ from ask_llm.mdformat.service import (
 )
 from ask_llm.utils.console import console
 from ask_llm.utils.engine_facade import create_engine_adapter
+from ask_llm.utils.rate_limiter import get_global_rate_limiter
 from ask_llm.mdformat.path_discovery import discover_markdown_files
 from ask_llm.translation.path_resolver import OutputTargetError, validate_multi_input_output
 from ask_llm.utils.pricing import format_cost_estimate
@@ -331,8 +335,17 @@ def format_cmd(
         provider_config = config_manager.get_provider_config()
 
         llm_provider = create_engine_adapter(provider_config, default_model=final_model)
-        processor = RequestProcessor(llm_provider)
-        format_service = FormatService(processor=processor, model=final_model)
+        # R1: the format path rides the shared execution engine — same limiter
+        # acquire, provider lookup, error classification and empty-response
+        # guard as batch/trans — instead of a private RequestProcessor pipeline.
+        limiter = get_global_rate_limiter(rate_limit_config_from(config_manager))
+        model_config = ModelConfig(provider=final_provider, model=final_model)
+        engine = FormatEngine(
+            executor=TaskExecutor(rate_limiter=limiter),
+            provider_cache={model_config.model_key: llm_provider},
+            model_config=model_config,
+        )
+        format_service = FormatService(engine=engine, model=final_model)
 
         # Handle --resume mode after config and processor are ready
         if resume:
@@ -377,7 +390,7 @@ def format_cmd(
 
         run_stats = run_format(
             resolved_files,
-            processor=processor,
+            engine=engine,
             options=FormatOptions(
                 format_type=type_lower,
                 model=final_model,

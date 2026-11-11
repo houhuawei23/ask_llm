@@ -14,8 +14,7 @@ from ask_llm.mdformat.checkpoint import (
     SuccessfulChunkInfo,
 )
 from ask_llm.mdformat.body_formatter import BodyFormatter
-from ask_llm.core.models import ProcessingResult, RequestMetadata
-from ask_llm.engine.processor import RequestProcessor
+from tests.fakes import make_format_engine
 from ask_llm.core.protocols import LLMProviderProtocol
 from ask_llm.core.text_splitter import TextChunk
 from ask_llm.utils.token_counter import TokenCounter
@@ -32,44 +31,21 @@ class TestBodyFormatter:
         load_result = ConfigLoader.load(sample_config_file)
         set_config(load_result)
 
-    def _create_mock_processor(self, response: str | None = None) -> RequestProcessor:
-        """Create a mock processor with predefined or echo response."""
-        mock_provider = MagicMock(spec=LLMProviderProtocol)
-        mock_provider.name = "mock"
-        mock_provider.default_model = "mock-model"
-        mock_provider.config = MagicMock()
-        mock_provider.config.api_temperature = 0.7
-
-        processor = RequestProcessor(mock_provider)
-
-        def mock_process_with_metadata(*args, **kwargs):
-            content = kwargs.get("content", args[0] if args else "")
-            # Echo back with a prefix to verify formatting happened
-            resp = response if response is not None else f"FORMATTED:\n{content}"
-            return ProcessingResult(
-                content=resp,
-                metadata=RequestMetadata(
-                    provider="mock",
-                    model="mock-model",
-                    temperature=0.7,
-                    input_words=10,
-                    input_tokens=20,
-                    output_words=10,
-                    output_tokens=20,
-                    latency=0.1,
-                ),
-            )
-
-        processor.process_with_metadata = mock_process_with_metadata
-        return processor
+    def _create_mock_engine(self, response: str | None = None):
+        """Create a FormatEngine with a canned or echo response provider."""
+        return make_format_engine(
+            response=response,
+            responder=(lambda content: f"FORMATTED:\n{content}") if response is None else None,
+            template=_TEST_PROMPT_TEMPLATE,
+        )
 
     def test_format_body_single_chunk(self):
         """Test formatting short text that fits in a single chunk."""
         text = "# Title\n\nSome content here.\n\n## Section\nMore content.\n"
 
-        processor = self._create_mock_processor()
+        engine = self._create_mock_engine()
         formatter = BodyFormatter(
-            processor=processor,
+            engine=engine,
             model="gpt-4",
             prompt_template=_TEST_PROMPT_TEMPLATE,
             max_chunk_tokens=10000,  # Large enough for single chunk
@@ -84,9 +60,9 @@ class TestBodyFormatter:
 
     def test_format_body_empty(self):
         """Test formatting empty text."""
-        processor = self._create_mock_processor()
+        engine = self._create_mock_engine()
         formatter = BodyFormatter(
-            processor=processor,
+            engine=engine,
             model="gpt-4",
             prompt_template=_TEST_PROMPT_TEMPLATE,
         )
@@ -107,34 +83,13 @@ class TestBodyFormatter:
         text = frontmatter + body
 
         seen: list[str] = []
-        mock_provider = MagicMock(spec=LLMProviderProtocol)
-        mock_provider.name = "mock"
-        mock_provider.default_model = "mock-model"
-        mock_provider.config = MagicMock()
-        mock_provider.config.api_temperature = 0.7
-        processor = RequestProcessor(mock_provider)
-
-        def echo(*args, **kwargs):
-            content = kwargs.get("content", args[0] if args else "")
-            seen.append(content)
-            return ProcessingResult(
-                content=content,
-                metadata=RequestMetadata(
-                    provider="mock",
-                    model="mock-model",
-                    temperature=0.7,
-                    input_words=10,
-                    input_tokens=20,
-                    output_words=10,
-                    output_tokens=20,
-                    latency=0.1,
-                ),
-            )
-
-        processor.process_with_metadata = echo
+        engine = make_format_engine(
+            responder=lambda content: seen.append(content) or content,
+            template=_TEST_PROMPT_TEMPLATE,
+        )
         overhead = TokenCounter.count_tokens(_TEST_PROMPT_TEMPLATE, "gpt-4")
         formatter = BodyFormatter(
-            processor=processor,
+            engine=engine,
             model="gpt-4",
             prompt_template=_TEST_PROMPT_TEMPLATE,
             max_chunk_tokens=200 + overhead,
@@ -154,42 +109,18 @@ class TestBodyFormatter:
         from the template and reserved)."""
         text = "alpha beta gamma delta epsilon zeta eta theta iota kappa\n" * 6
 
-        def make_processor() -> RequestProcessor:
-            mp = MagicMock(spec=LLMProviderProtocol)
-            mp.name = "mock"
-            mp.default_model = "mock-model"
-            mp.config = MagicMock()
-            mp.config.api_temperature = 0.7
-            proc = RequestProcessor(mp)
-
-            def echo(*args, **kwargs):
-                content = kwargs.get("content", args[0] if args else "")
-                return ProcessingResult(
-                    content=content,
-                    metadata=RequestMetadata(
-                        provider="mock",
-                        model="mock-model",
-                        temperature=0.7,
-                        input_words=10,
-                        input_tokens=20,
-                        output_words=10,
-                        output_tokens=20,
-                        latency=0.1,
-                    ),
-                )
-
-            proc.process_with_metadata = echo
-            return proc
+        def make_engine(template: str):
+            return make_format_engine(responder=lambda content: content, template=template)
 
         cap = 60
         small = BodyFormatter(
-            processor=make_processor(),
+            engine=make_engine("F:\n{content}"),
             model="gpt-4",
             prompt_template="F:\n{content}",
             max_chunk_tokens=cap,
         )
         big = BodyFormatter(
-            processor=make_processor(),
+            engine=make_engine(("X " * 80) + "\n{content}"),
             model="gpt-4",
             prompt_template=("X " * 80) + "\n{content}",
             max_chunk_tokens=cap,
@@ -230,8 +161,8 @@ class TestBodyFormatter:
         path = str(tmp_path / "ckpt.json")
         ckpt.save(path)
 
-        processor = self._create_mock_processor()  # echoes each chunk back unchanged
-        result = BodyFormatter.resume_from_checkpoint(path, processor, "gpt-4")
+        engine = self._create_mock_engine()  # echoes each chunk back unchanged
+        result = BodyFormatter.resume_from_checkpoint(path, engine, "gpt-4")
 
         # Position-aware verbatim rejoin recovers the original single-newline
         # layout; the legacy "\n\n" fallback would have inserted blank lines.
@@ -266,8 +197,8 @@ class TestBodyFormatter:
         path = str(tmp_path / "ckpt.json")
         ckpt.save(path)
 
-        processor = self._create_mock_processor()
-        result = BodyFormatter.resume_from_checkpoint(path, processor, "gpt-4")
+        engine = self._create_mock_engine()
+        result = BodyFormatter.resume_from_checkpoint(path, engine, "gpt-4")
 
         assert result.text.startswith(frontmatter)
         assert "para one" in result.text and "para two" in result.text
@@ -297,28 +228,14 @@ class TestBodyFormatter:
 
         call_order = []
 
-        def mock_process(*args, **kwargs):
-            content = kwargs.get("content", "")
+        def responder(content: str) -> str:
             call_order.append(content)
-            return ProcessingResult(
-                content=f"FORMATTED:\n{content}",
-                metadata=RequestMetadata(
-                    provider="mock",
-                    model="mock-model",
-                    temperature=0.7,
-                    input_words=1,
-                    input_tokens=1,
-                    output_words=1,
-                    output_tokens=1,
-                    latency=0.1,
-                ),
-            )
+            return f"FORMATTED:\n{content}"
 
-        processor = self._create_mock_processor()
-        processor.process_with_metadata = mock_process
+        engine = make_format_engine(responder=responder, template=_TEST_PROMPT_TEMPLATE)
 
         formatter = BodyFormatter(
-            processor=processor,
+            engine=engine,
             model="gpt-4",
             prompt_template=_TEST_PROMPT_TEMPLATE,
         )
@@ -347,28 +264,14 @@ class TestBodyFormatter:
 
         call_order = []
 
-        def mock_process(*args, **kwargs):
-            content = kwargs.get("content", "")
+        def responder(content: str) -> str:
             call_order.append(content)
-            return ProcessingResult(
-                content=f"[{content}]",
-                metadata=RequestMetadata(
-                    provider="mock",
-                    model="mock-model",
-                    temperature=0.7,
-                    input_words=1,
-                    input_tokens=1,
-                    output_words=1,
-                    output_tokens=1,
-                    latency=0.1,
-                ),
-            )
+            return f"[{content}]"
 
-        processor = self._create_mock_processor()
-        processor.process_with_metadata = mock_process
+        engine = make_format_engine(responder=responder, template=_TEST_PROMPT_TEMPLATE)
 
         formatter = BodyFormatter(
-            processor=processor,
+            engine=engine,
             model="gpt-4",
             prompt_template=_TEST_PROMPT_TEMPLATE,
             concurrency=1,
@@ -392,9 +295,9 @@ class TestBodyFormatter:
             temp_path = f.name
 
         try:
-            processor = self._create_mock_processor()
+            engine = self._create_mock_engine()
             formatter = BodyFormatter(
-                processor=processor,
+                engine=engine,
                 model="gpt-4",
                 prompt_file=temp_path,
             )
@@ -405,9 +308,9 @@ class TestBodyFormatter:
 
     def test_missing_prompt_raises(self):
         """Test that missing prompt template raises ValueError."""
-        processor = self._create_mock_processor()
+        engine = self._create_mock_engine()
         formatter = BodyFormatter(
-            processor=processor,
+            engine=engine,
             model="gpt-4",
             prompt_template=None,
             prompt_file=None,
@@ -450,9 +353,9 @@ $$
 | A    | B    |
 """
 
-        processor = self._create_mock_processor()
+        engine = self._create_mock_engine()
         formatter = BodyFormatter(
-            processor=processor,
+            engine=engine,
             model="gpt-4",
             prompt_template=_TEST_PROMPT_TEMPLATE,
             max_chunk_tokens=10000,
@@ -522,9 +425,9 @@ $$
             try:
                 os.chdir(project_root)
 
-                processor = self._create_mock_processor()
+                engine = self._create_mock_engine()
                 formatter = BodyFormatter(
-                    processor=processor,
+                    engine=engine,
                     model="gpt-4",
                     prompt_file="@prompts/test-body.md",
                 )
@@ -558,36 +461,13 @@ class TestPositionAwareJoin:
     def test_format_body_preserves_single_newlines(self, tmp_path):
         """List items split across chunks must not gain forced blank lines."""
         text = "- item one with some extra words here\n- item two with more words\n- item three\n"
-        mock_provider = MagicMock(spec=LLMProviderProtocol)
-        mock_provider.name = "mock"
-        mock_provider.default_model = "mock-model"
-        mock_provider.config = MagicMock()
-        mock_provider.config.api_temperature = 0.7
-        processor = RequestProcessor(mock_provider)
-
-        def echo(*args, **kwargs):
-            content = kwargs.get("content", args[0] if args else "")
-            return ProcessingResult(
-                content=content,
-                metadata=RequestMetadata(
-                    provider="mock",
-                    model="mock-model",
-                    temperature=0.7,
-                    input_words=10,
-                    input_tokens=20,
-                    output_words=10,
-                    output_tokens=20,
-                    latency=0.1,
-                ),
-            )
-
-        processor.process_with_metadata = echo
+        engine = make_format_engine(responder=lambda content: content, template=_TEST_PROMPT_TEMPLATE)
         # BodyFormatter now reserves the prompt-template tokens as overhead
         # (D2), so add them to keep the per-chunk content cap at 8 and force a
         # multi-chunk split at the same granularity the test was written for.
         overhead = TokenCounter.count_tokens(_TEST_PROMPT_TEMPLATE, "gpt-4")
         formatter = BodyFormatter(
-            processor=processor,
+            engine=engine,
             model="gpt-4",
             prompt_template=_TEST_PROMPT_TEMPLATE,
             max_chunk_tokens=8 + overhead,  # content cap stays at 8 tokens

@@ -11,7 +11,7 @@ from pathlib import Path
 from loguru import logger
 
 from ask_llm.config.context import get_config_or_none
-from ask_llm.mdformat.chunked_llm_job import ChunkedLLMJob
+from ask_llm.mdformat.chunked_llm_job import ChunkedLLMJob, FormatEngine
 from ask_llm.mdformat.checkpoint import (
     FailedChunkInfo,
     FormatCheckpoint,
@@ -21,7 +21,6 @@ from ask_llm.mdformat.checkpoint import (
 from ask_llm.core.markdown_structure import (
     MarkdownStructure,
 )
-from ask_llm.engine.processor import RequestProcessor
 
 
 @dataclass(frozen=True)
@@ -147,7 +146,7 @@ class HeadingFormatter(ChunkedLLMJob):
 
     def __init__(
         self,
-        processor: RequestProcessor,
+        engine: FormatEngine,
         prompt_template: str | None = None,
         prompt_file: str | None = None,
         batch_size: int | None = None,
@@ -161,7 +160,7 @@ class HeadingFormatter(ChunkedLLMJob):
         Initialize heading formatter.
 
         Args:
-            processor: RequestProcessor instance for LLM API calls
+            engine: Format engine bundle (executor + provider cache + model config)
             prompt_template: Custom prompt template (overrides default)
             prompt_file: Path to prompt template file (overrides prompt_template)
             batch_size: Max headings per API call (default 160). Use smaller value
@@ -176,7 +175,7 @@ class HeadingFormatter(ChunkedLLMJob):
         lr = get_config_or_none()
         fh_config = lr.unified_config.format_heading if lr is not None else _DEFAULT_FORMAT_HEADING
         super().__init__(
-            processor,
+            engine,
             prompt_template=prompt_template,
             prompt_file=prompt_file,
             concurrency=self._pick(concurrency, fh_config.concurrency),
@@ -208,12 +207,9 @@ class HeadingFormatter(ChunkedLLMJob):
         else:
             content = batch_text
 
-        result = self.processor.process_with_metadata(
-            content=content,
-            prompt_template=template,
-        )
+        formatted, _metadata = self._execute_unit(content, template)
         return self._parse_formatted_headings(
-            result.content.strip(),
+            formatted.strip(),
             len(batch),
         )
 
@@ -440,7 +436,7 @@ class HeadingFormatter(ChunkedLLMJob):
     def resume_from_checkpoint(
         cls,
         checkpoint_path: str,
-        processor: RequestProcessor,
+        engine: FormatEngine,
     ) -> HeadingFormatResult:
         """Resume title formatting from a checkpoint file.
 
@@ -450,7 +446,7 @@ class HeadingFormatter(ChunkedLLMJob):
 
         Args:
             checkpoint_path: Path to checkpoint JSON file
-            processor: RequestProcessor instance
+            engine: Format engine bundle (executor + provider cache + model config)
 
         Returns:
             HeadingFormatResult with complete formatted headings
@@ -459,7 +455,7 @@ class HeadingFormatter(ChunkedLLMJob):
         # Gate every resume entry point (not just FormatService): a source
         # file changed after the checkpoint was written must never be spliced.
         verify_source_integrity(checkpoint)
-        formatter = cls(processor=processor, prompt_template=checkpoint.prompt_template)
+        formatter = cls(engine, prompt_template=checkpoint.prompt_template)
 
         stats = HeadingFormatStats()
         still_failed: list[FailedChunkInfo] = []

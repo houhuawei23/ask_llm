@@ -107,6 +107,9 @@ class GlobalRateLimiter:
         "siliconflow": (200, 30),
         "aliyun": (200, 30),
         "kimi-code": (60, 10),
+        # Test fake ("mock") — effectively unlimited so suites exercising the
+        # executor seam don't queue on the (60, 10) fallback bucket.
+        "mock": (1_000_000, 1_000_000),
     }
 
     # Emit the "rate limiter waited" warning at most once per key per interval

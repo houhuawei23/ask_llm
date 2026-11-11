@@ -15,9 +15,7 @@ from ask_llm.mdformat.heading_formatter import (
     HeadingFormatter,
     HeadingMatch,
 )
-from ask_llm.core.models import ProcessingResult, RequestMetadata
-from ask_llm.engine.processor import RequestProcessor
-from ask_llm.core.protocols import LLMProviderProtocol
+from tests.fakes import make_format_engine
 
 
 class TestHeadingExtractor:
@@ -111,33 +109,9 @@ class TestHeadingFormatter:
         load_result = ConfigLoader.load(sample_config_file)
         set_config(load_result)
 
-    def _create_mock_processor(self, response: str) -> RequestProcessor:
-        """Create a mock processor with predefined response."""
-        mock_provider = MagicMock(spec=LLMProviderProtocol)
-        mock_provider.name = "mock"
-        mock_provider.default_model = "mock-model"
-        mock_provider.config = MagicMock()
-        mock_provider.config.api_temperature = 0.7
-
-        processor = RequestProcessor(mock_provider)
-
-        def mock_process_with_metadata(*args, **kwargs):
-            return ProcessingResult(
-                content=response,
-                metadata=RequestMetadata(
-                    provider="mock",
-                    model="mock-model",
-                    temperature=0.7,
-                    input_words=10,
-                    input_tokens=20,
-                    output_words=10,
-                    output_tokens=20,
-                    latency=0.1,
-                ),
-            )
-
-        processor.process_with_metadata = mock_process_with_metadata
-        return processor
+    def _create_mock_engine(self, response: str):
+        """Create a FormatEngine whose provider streams the canned response."""
+        return make_format_engine(response=response, template=_TEST_PROMPT_TEMPLATE)
 
     def test_format_headings_basic(self):
         """Test formatting headings with basic response."""
@@ -149,8 +123,8 @@ class TestHeadingFormatter:
         mock_response = """# Title
 ## 1 Section"""
 
-        processor = self._create_mock_processor(mock_response)
-        formatter = HeadingFormatter(processor=processor, prompt_template=_TEST_PROMPT_TEMPLATE)
+        engine = self._create_mock_engine(mock_response)
+        formatter = HeadingFormatter(engine=engine, prompt_template=_TEST_PROMPT_TEMPLATE)
 
         result = formatter.format_headings(headings)
 
@@ -172,8 +146,8 @@ class TestHeadingFormatter:
 ### 1.1 Subsection
 #### 1.1.1 Sub-subsection"""
 
-        processor = self._create_mock_processor(mock_response)
-        formatter = HeadingFormatter(processor=processor, prompt_template=_TEST_PROMPT_TEMPLATE)
+        engine = self._create_mock_engine(mock_response)
+        formatter = HeadingFormatter(engine=engine, prompt_template=_TEST_PROMPT_TEMPLATE)
 
         result = formatter.format_headings(headings)
 
@@ -185,8 +159,8 @@ class TestHeadingFormatter:
 
     def test_format_headings_empty(self):
         """Test formatting empty heading list."""
-        processor = self._create_mock_processor("")
-        formatter = HeadingFormatter(processor=processor, prompt_template=_TEST_PROMPT_TEMPLATE)
+        engine = self._create_mock_engine("")
+        formatter = HeadingFormatter(engine=engine, prompt_template=_TEST_PROMPT_TEMPLATE)
 
         result = formatter.format_headings([])
 
@@ -205,8 +179,8 @@ class TestHeadingFormatter:
 
 That's all!"""
 
-        processor = self._create_mock_processor(mock_response)
-        formatter = HeadingFormatter(processor=processor, prompt_template=_TEST_PROMPT_TEMPLATE)
+        engine = self._create_mock_engine(mock_response)
+        formatter = HeadingFormatter(engine=engine, prompt_template=_TEST_PROMPT_TEMPLATE)
 
         result = formatter.format_headings(headings)
 
@@ -223,8 +197,8 @@ That's all!"""
         # LLM response with only one heading
         mock_response = """# Title"""
 
-        processor = self._create_mock_processor(mock_response)
-        formatter = HeadingFormatter(processor=processor, prompt_template=_TEST_PROMPT_TEMPLATE)
+        engine = self._create_mock_engine(mock_response)
+        formatter = HeadingFormatter(engine=engine, prompt_template=_TEST_PROMPT_TEMPLATE)
 
         result = formatter.format_headings(headings)
         # With retry logic, the batch fails after retries and falls back to original headings
@@ -243,8 +217,8 @@ That's all!"""
             "Sure! Here are the formatted headings:\n# Stray commentary heading\n"
             "# Title\n# Section\n"
         )
-        processor = self._create_mock_processor(mock_response)
-        formatter = HeadingFormatter(processor=processor, prompt_template=_TEST_PROMPT_TEMPLATE)
+        engine = self._create_mock_engine(mock_response)
+        formatter = HeadingFormatter(engine=engine, prompt_template=_TEST_PROMPT_TEMPLATE)
 
         result = formatter._parse_formatted_headings(mock_response, expected_count=2)
         assert result == ["# Title", "# Section"]
@@ -253,8 +227,8 @@ That's all!"""
         """Extra heading-looking lines are truncated from the tail side: the
         real headings sit at the end (H7/M8)."""
         mock_response = "# Context heading\n# Title\n# Section\n"
-        processor = self._create_mock_processor(mock_response)
-        formatter = HeadingFormatter(processor=processor, prompt_template=_TEST_PROMPT_TEMPLATE)
+        engine = self._create_mock_engine(mock_response)
+        formatter = HeadingFormatter(engine=engine, prompt_template=_TEST_PROMPT_TEMPLATE)
 
         result = formatter._parse_formatted_headings(mock_response, expected_count=2)
         assert result == ["# Title", "# Section"]
@@ -266,8 +240,8 @@ That's all!"""
             temp_path = f.name
 
         try:
-            processor = self._create_mock_processor("")
-            formatter = HeadingFormatter(processor=processor, prompt_file=temp_path)
+            engine = self._create_mock_engine("")
+            formatter = HeadingFormatter(engine=engine, prompt_file=temp_path)
 
             assert formatter.prompt_template == "Custom prompt template\n\n{content}"
         finally:
@@ -284,10 +258,9 @@ That's all!"""
 
         call_count = 0
 
-        def mock_process(*args, **kwargs):
+        def responder(content: str) -> str:
             nonlocal call_count
             call_count += 1
-            content = kwargs.get("content", args[0] if args else "")
             # Extract heading lines (handles context-aware format with ---)
             heading_pattern = re.compile(r"^(#{1,6})\s+(.+)$")
             lines = [
@@ -295,31 +268,14 @@ That's all!"""
                 for line in content.strip().split("\n")
                 if line.strip() and heading_pattern.match(line.strip())
             ]
-            formatted = [f"## {line.split(' ', 1)[1]}" for line in lines]
-            return ProcessingResult(
-                content="\n".join(formatted),
-                metadata=RequestMetadata(
-                    provider="mock",
-                    model="mock-model",
-                    temperature=0.7,
-                    input_words=10,
-                    input_tokens=20,
-                    output_words=10,
-                    output_tokens=20,
-                    latency=0.1,
-                ),
-            )
+            return "\n".join(f"## {line.split(' ', 1)[1]}" for line in lines)
 
-        mock_provider = MagicMock(spec=LLMProviderProtocol)
-        mock_provider.name = "mock"
-        mock_provider.default_model = "mock-model"
-        mock_provider.config = MagicMock()
-        mock_provider.config.api_temperature = 0.7
-        processor = RequestProcessor(mock_provider)
-        processor.process_with_metadata = mock_process
+        engine = make_format_engine(
+            responder=responder, template=_TEST_PROMPT_TEMPLATE
+        )
 
         formatter = HeadingFormatter(
-            processor=processor,
+            engine=engine,
             prompt_template=_TEST_PROMPT_TEMPLATE,
             batch_size=50,
         )
@@ -352,9 +308,9 @@ That's all!"""
             try:
                 os.chdir(project_root)
 
-                processor = self._create_mock_processor("")
+                engine = self._create_mock_engine("")
                 formatter = HeadingFormatter(
-                    processor=processor, prompt_file="@prompts/test-format.md"
+                    engine=engine, prompt_file="@prompts/test-format.md"
                 )
 
                 assert "Test prompt" in formatter.prompt_template
@@ -493,44 +449,21 @@ class TestHeadingResume:
         )
         checkpoint.save(str(checkpoint_path))
 
-        mock_provider = MagicMock(spec=LLMProviderProtocol)
-        mock_provider.name = "mock"
-        mock_provider.default_model = "mock-model"
-        mock_provider.config = MagicMock()
-        mock_provider.config.api_temperature = 0.7
-        processor = RequestProcessor(mock_provider)
+        engine = make_format_engine(
+            response="## Second\n## Third", template=_TEST_PROMPT_TEMPLATE
+        )
 
-        def mock_process_with_metadata(*args, **kwargs):
-            return ProcessingResult(
-                content="## Second\n## Third",
-                metadata=RequestMetadata(
-                    provider="mock",
-                    model="mock-model",
-                    temperature=0.7,
-                    input_words=10,
-                    input_tokens=20,
-                    output_words=10,
-                    output_tokens=20,
-                    latency=0.1,
-                ),
-            )
-
-        processor.process_with_metadata = mock_process_with_metadata
-
-        result = HeadingFormatter.resume_from_checkpoint(str(checkpoint_path), processor)
+        result = HeadingFormatter.resume_from_checkpoint(str(checkpoint_path), engine)
 
         assert result.formatted_headings == ["# First", "## Second", "## Third"]
         assert result.failed_batches == []
         assert result.stats.batches_processed == 1
         assert result.stats.batches_failed == 0
 
-    def _make_processor(self) -> RequestProcessor:
-        mock_provider = MagicMock(spec=LLMProviderProtocol)
-        mock_provider.name = "mock"
-        mock_provider.default_model = "mock-model"
-        mock_provider.config = MagicMock()
-        mock_provider.config.api_temperature = 0.7
-        return RequestProcessor(mock_provider)
+    def _make_engine(self):
+        return make_format_engine(
+            response="## Second\n## Third", template=_TEST_PROMPT_TEMPLATE
+        )
 
     def test_resume_restores_recorded_context_headings(self, tmp_path, monkeypatch):
         """Audit 3.5: retried heading batches regain their level-reference."""
@@ -573,7 +506,7 @@ class TestHeadingResume:
             lambda self, batch, template, context=None: [h.raw_text for h in batch],
         )
 
-        HeadingFormatter.resume_from_checkpoint(str(checkpoint_path), self._make_processor())
+        HeadingFormatter.resume_from_checkpoint(str(checkpoint_path), self._make_engine())
 
         units = captured["units"]
         assert len(units) == 1
@@ -624,7 +557,7 @@ class TestHeadingResume:
 
         checkpoint = FormatCheckpoint.load(str(checkpoint_path))
         assert checkpoint.failed_chunks[0].context_headings == []
-        HeadingFormatter.resume_from_checkpoint(str(checkpoint_path), self._make_processor())
+        HeadingFormatter.resume_from_checkpoint(str(checkpoint_path), self._make_engine())
 
         units = captured["units"]
         assert units[0][2] is None

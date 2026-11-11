@@ -22,6 +22,7 @@ from rich.progress import (
 )
 
 from ask_llm.config.context import get_config_or_none
+from ask_llm.mdformat.chunked_llm_job import FormatEngine
 from ask_llm.mdformat.checkpoint import (
     CHECKPOINT_VERSION,
     FormatCheckpoint,
@@ -38,7 +39,6 @@ from ask_llm.mdformat.heading_formatter import (
     HeadingExtractor,
     HeadingFormatter,
 )
-from ask_llm.engine.processor import RequestProcessor
 from ask_llm.utils.console import console
 from ask_llm.utils.file_handler import FileHandler
 from ask_llm.utils.prompt_resolver import load_prompt_template
@@ -74,7 +74,7 @@ class FormatOptions:
 def format_one(
     file_path: str,
     *,
-    processor: RequestProcessor,
+    engine: FormatEngine,
     options: FormatOptions,
 ) -> FormatMarkdownOutcome:
     """Single dispatcher for per-file formatting (P3.5).
@@ -85,7 +85,7 @@ def format_one(
     if options.format_type == "title":
         return format_one_markdown_file(
             file_path,
-            processor=processor,
+            engine=engine,
             model=options.model,
             prompt_file_resolved=options.prompt_file_resolved,
             heading_batch_size=options.heading_batch_size,
@@ -99,7 +99,7 @@ def format_one(
         )
     return format_body_markdown_file(
         file_path,
-        processor=processor,
+        engine=engine,
         model=options.model,
         prompt_file_resolved=options.prompt_file_resolved,
         body_max_chunk_tokens=options.body_max_chunk_tokens,
@@ -173,7 +173,7 @@ class FormatRunStats:
 def run_format(
     resolved_files: list[str],
     *,
-    processor: RequestProcessor,
+    engine: FormatEngine,
     options: FormatOptions,
     max_workers: int = 1,
 ) -> FormatRunStats:
@@ -212,7 +212,7 @@ def run_format(
             # unexpected error used to abort the whole sequential run with no
             # summary for the remaining files.
             try:
-                _record(format_one(file_path, processor=processor, options=options))
+                _record(format_one(file_path, engine=engine, options=options))
             except Exception as exc:
                 console.print_error(f"{file_path}: {exc}")
                 failed_count += 1
@@ -229,7 +229,7 @@ def run_format(
             task_id = progress.add_task("[cyan]格式化 Markdown[/cyan]", total=len(resolved_files))
             with ThreadPoolExecutor(max_workers=workers, thread_name_prefix="format-md") as pool:
                 future_map = {
-                    pool.submit(format_one, fp, processor=processor, options=options): fp
+                    pool.submit(format_one, fp, engine=engine, options=options): fp
                     for fp in resolved_files
                 }
                 for fut in as_completed(future_map):
@@ -276,16 +276,16 @@ class FormatService:
     def __init__(
         self,
         *,
-        processor: RequestProcessor,
+        engine: FormatEngine,
         model: str,
     ) -> None:
         """Initialize the format service.
 
         Args:
-            processor: Active request processor (provider already configured).
+            engine: Format engine bundle (executor + provider cache + model config).
             model: Resolved model name.
         """
-        self.processor = processor
+        self.engine = engine
         self.model = model
 
     def resume_from_checkpoint(
@@ -380,7 +380,7 @@ class FormatService:
         if checkpoint.format_type == "body":
             body_result = BodyFormatter.resume_from_checkpoint(
                 checkpoint_path,
-                processor=self.processor,
+                engine=self.engine,
                 model=self.model,
             )
             final_text = body_result.text
@@ -391,7 +391,7 @@ class FormatService:
             # re-apply the merged heading list onto the source document.
             heading_result = HeadingFormatter.resume_from_checkpoint(
                 checkpoint_path,
-                processor=self.processor,
+                engine=self.engine,
             )
             source_text = FileHandler.read(source_file)
             headings = HeadingExtractor.extract(source_text)

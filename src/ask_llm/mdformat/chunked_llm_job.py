@@ -9,17 +9,30 @@ only define their work units, per-unit LLM call, and result assembly.
 Resume is symmetric: subclasses rebuild their units from the checkpoint's
 failed records and call :meth:`_run_units` again, ending the historical
 asymmetry where title checkpoints were written but could never be resumed.
+
+Single execution engine (R1): the per-unit LLM attempt no longer calls
+``RequestProcessor`` directly — it builds a synthetic ``BatchTask`` and goes
+through :meth:`TaskExecutor.try_run_with_config`, so format chunks get the
+same treatment as batch/translation: rate-limit acquire, provider-cache
+lookup, error classification, the empty-response guard, and execution
+metadata. Scheduling/retry stays in ``BoundedRetryRunner``; the executor owns
+exactly one attempt.
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, TypeVar
 
 from loguru import logger
 
+from ask_llm.core.models import RequestMetadata
+from ask_llm.core.protocols import LLMProviderProtocol
 from ask_llm.engine.concurrent import BoundedRetryRunner
+from ask_llm.engine.task_executor import TaskExecutor
+from ask_llm.engine.task_models import BatchTask, ModelConfig, TaskStatus
 from ask_llm.mdformat.checkpoint import (
     CHECKPOINT_VERSION,
     FailedChunkInfo,
@@ -28,11 +41,24 @@ from ask_llm.mdformat.checkpoint import (
     compute_format_digest,
     generate_checkpoint_path,
 )
-from ask_llm.engine.processor import RequestProcessor
 from ask_llm.utils.prompt_resolver import load_prompt_template
 
 UnitT = TypeVar("UnitT")
 WorkerResultT = TypeVar("WorkerResultT")
+
+
+@dataclass(frozen=True)
+class FormatEngine:
+    """Execution bundle handed to format jobs — the single engine seam (R1).
+
+    Everything ``TaskExecutor.try_run_with_config`` needs, resolved once at
+    the CLI boundary so the format path rides the same execution path as
+    batch/translation instead of building its own pipeline.
+    """
+
+    executor: TaskExecutor
+    provider_cache: Mapping[str, LLMProviderProtocol]
+    model_config: ModelConfig
 
 
 class ChunkedLLMJob:
@@ -40,7 +66,7 @@ class ChunkedLLMJob:
 
     def __init__(
         self,
-        processor: RequestProcessor,
+        engine: FormatEngine,
         *,
         prompt_template: str | None = None,
         prompt_file: str | None = None,
@@ -54,7 +80,7 @@ class ChunkedLLMJob:
         Subclasses resolve their own config-section fallbacks and pass the
         final values here.
         """
-        self.processor = processor
+        self.engine = engine
         self.prompt_template = prompt_template
         self.prompt_file = prompt_file
         self.concurrency = concurrency
@@ -70,6 +96,50 @@ class ChunkedLLMJob:
     def _pick(override: Any, fallback: Any) -> Any:
         """Return *override* unless it is None, else *fallback*."""
         return override if override is not None else fallback
+
+    def _execute_unit(
+        self,
+        content: str,
+        template: str,
+        *,
+        max_tokens: int | None = None,
+    ) -> tuple[str, RequestMetadata]:
+        """Run one work unit through the shared engine executor (single attempt).
+
+        Builds a synthetic ``BatchTask`` and delegates to
+        :meth:`TaskExecutor.try_run_with_config`, which owns rate-limit
+        acquire, provider lookup, streaming collection, error classification
+        and the empty-response guard. Raises on failure so the caller's
+        worker maps the exception into its own failed-result type (the
+        checkpoint then covers the unit, exactly as before).
+        """
+        task = BatchTask(
+            task_id=0,
+            prompt=template,
+            content=content,
+            task_kind="format",
+            model_settings=self.engine.model_config,
+        )
+        model_config = (
+            self.engine.model_config
+            if max_tokens is None
+            else self.engine.model_config.model_copy(update={"max_tokens": max_tokens})
+        )
+        result = self.engine.executor.try_run_with_config(
+            task,
+            model_config,
+            self.engine.provider_cache,
+            retry_count=0,
+            progress=None,
+            progress_task_id=None,
+            input_tokens=None,
+        )
+        if result.status != TaskStatus.SUCCESS:
+            raise RuntimeError(result.error or "format chunk failed with unknown error")
+        assert result.metadata is not None
+        # BatchResult.content is the *input* echo; the model output lives in
+        # ``response`` (the same field the translation exporters consume).
+        return result.response, result.metadata
 
     def _resolve_template(self, error_msg: str) -> str:
         """Return the effective prompt template, loading from file if needed.

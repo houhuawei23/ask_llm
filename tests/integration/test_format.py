@@ -13,41 +13,15 @@ from ask_llm.mdformat.heading_formatter import (
     HeadingExtractor,
     HeadingFormatter,
 )
-from ask_llm.core.models import ProcessingResult, RequestMetadata
-from ask_llm.engine.processor import RequestProcessor
-from ask_llm.core.protocols import LLMProviderProtocol
+from tests.fakes import make_format_engine
 
 
 class TestFormatIntegration:
     """Integration tests for format functionality."""
 
-    def _create_mock_processor(self, response: str) -> RequestProcessor:
-        """Create a mock processor with predefined response."""
-        mock_provider = MagicMock(spec=LLMProviderProtocol)
-        mock_provider.name = "mock"
-        mock_provider.default_model = "mock-model"
-        mock_provider.config = MagicMock()
-        mock_provider.config.api_temperature = 0.7
-
-        processor = RequestProcessor(mock_provider)
-
-        def mock_process_with_metadata(*args, **kwargs):
-            return ProcessingResult(
-                content=response,
-                metadata=RequestMetadata(
-                    provider="mock",
-                    model="mock-model",
-                    temperature=0.7,
-                    input_words=10,
-                    input_tokens=20,
-                    output_words=10,
-                    output_tokens=20,
-                    latency=0.1,
-                ),
-            )
-
-        processor.process_with_metadata = mock_process_with_metadata
-        return processor
+    def _create_mock_engine(self, response: str):
+        """Create a FormatEngine whose provider streams the canned response."""
+        return make_format_engine(response=response, template="Format: {content}")
 
     def test_format_command_single_file(self):
         """Test complete format workflow for a single file."""
@@ -80,8 +54,8 @@ Content for second section.
 ### 1.1 Subsection
 ## 2 Second Section"""
 
-            processor = self._create_mock_processor(mock_response)
-            formatter = HeadingFormatter(processor=processor, prompt_template="Format: {content}")
+            engine = self._create_mock_engine(mock_response)
+            formatter = HeadingFormatter(engine=engine, prompt_template="Format: {content}")
 
             # Format headings
             result = formatter.format_headings(headings)
@@ -115,8 +89,8 @@ Just paragraphs.
         assert len(headings) == 0
 
         # Should handle empty headings gracefully
-        processor = self._create_mock_processor("")
-        formatter = HeadingFormatter(processor=processor, prompt_template="Format: {content}")
+        engine = self._create_mock_engine("")
+        formatter = HeadingFormatter(engine=engine, prompt_template="Format: {content}")
 
         result = formatter.format_headings(headings)
         assert len(result.formatted_headings) == 0
@@ -199,8 +173,8 @@ More content.
 
         mock_response = "\n".join(mock_response_lines[: len(headings)])
 
-        processor = self._create_mock_processor(mock_response)
-        formatter = HeadingFormatter(processor=processor, prompt_template="Format: {content}")
+        engine = self._create_mock_engine(mock_response)
+        formatter = HeadingFormatter(engine=engine, prompt_template="Format: {content}")
         result = formatter.format_headings(headings)
 
         applier = HeadingApplier()
@@ -233,8 +207,8 @@ More content.
             mock_response = """# Title
 ## Section"""
 
-            processor = self._create_mock_processor(mock_response)
-            formatter = HeadingFormatter(processor=processor, prompt_file=prompt_path)
+            engine = self._create_mock_engine(mock_response)
+            formatter = HeadingFormatter(engine=engine, prompt_file=prompt_path)
 
             assert "Custom format prompt" in formatter.prompt_template
 
@@ -252,16 +226,16 @@ Content.
 
         headings = HeadingExtractor.extract(test_content)
 
-        # Mock processor that raises error
-        mock_provider = MagicMock(spec=LLMProviderProtocol)
-        processor = RequestProcessor(mock_provider)
+        # Provider that raises on call — the executor classifies and fails the
+        # attempt, and the worker maps it to a failed batch.
+        engine = make_format_engine(template="Format: {content}")
 
-        def mock_process_with_metadata(*args, **kwargs):
+        def failing_call(*args, **kwargs):
             raise RuntimeError("API call failed")
 
-        processor.process_with_metadata = mock_process_with_metadata
+        engine.provider_cache["mock/mock-model"].call = failing_call
 
-        formatter = HeadingFormatter(processor=processor, prompt_template="Format: {content}")
+        formatter = HeadingFormatter(engine=engine, prompt_template="Format: {content}")
 
         # With retry logic, the batch fails after retries and falls back to original headings
         result = formatter.format_headings(headings)

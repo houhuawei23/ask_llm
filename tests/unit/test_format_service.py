@@ -19,8 +19,8 @@ def mock_config():
 
 @pytest.fixture
 def service():
-    processor = MagicMock()
-    return FormatService(processor=processor, model="gpt-4")
+    engine = MagicMock()
+    return FormatService(engine=engine, model="gpt-4")
 
 
 def test_resume_body_checkpoint_success_removes_checkpoint(service, mock_config, tmp_path):
@@ -445,7 +445,7 @@ def test_sequential_run_continues_after_single_file_error(tmp_path, monkeypatch)
 
     stats = fs_mod.run_format(
         [str(bad), str(good)],
-        processor=MagicMock(),
+        engine=MagicMock(),
         options=fs_mod.FormatOptions(
             format_type="body",
             model="gpt-4",

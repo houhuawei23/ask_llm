@@ -11,6 +11,7 @@ from pathlib import Path
 from loguru import logger
 
 from ask_llm.config.context import get_config_or_none
+from ask_llm.mdformat.chunked_llm_job import FormatEngine
 from ask_llm.mdformat.checkpoint import FailedChunkInfo
 from ask_llm.mdformat.body_formatter import BodyFormatter
 from ask_llm.mdformat.heading_formatter import (
@@ -18,7 +19,6 @@ from ask_llm.mdformat.heading_formatter import (
     HeadingExtractor,
     HeadingFormatter,
 )
-from ask_llm.engine.processor import RequestProcessor
 from ask_llm.utils.file_handler import FileHandler
 
 # Built-in default matching default_config.yml for library use without set_config.
@@ -145,7 +145,7 @@ def _write_output(
 def format_one_markdown_file(
     file_path: str,
     *,
-    processor: RequestProcessor,
+    engine: FormatEngine,
     model: str,
     prompt_file_resolved: str,
     heading_batch_size: int | None,
@@ -161,7 +161,7 @@ def format_one_markdown_file(
 
     Args:
         file_path: Input path
-        processor: Shared request processor (thread-safe for typical HTTP backends)
+        engine: Format engine bundle (executor + provider cache + model config)
         prompt_file_resolved: Resolved prompt path
         heading_batch_size: Optional override for batch size
         heading_concurrency: Optional override for per-file API concurrency
@@ -188,7 +188,7 @@ def format_one_markdown_file(
 
     try:
         formatter = HeadingFormatter(
-            processor=processor,
+            engine,
             prompt_file=prompt_file_resolved,
             batch_size=heading_batch_size,
             concurrency=heading_concurrency,
@@ -242,7 +242,7 @@ def format_one_markdown_file(
 def format_body_markdown_file(
     file_path: str,
     *,
-    processor: RequestProcessor,
+    engine: FormatEngine,
     model: str,
     prompt_file_resolved: str,
     body_max_chunk_tokens: int | None,
@@ -258,7 +258,7 @@ def format_body_markdown_file(
 
     Args:
         file_path: Input path
-        processor: Shared request processor
+        engine: Format engine bundle (executor + provider cache + model config)
         model: Model name for tiktoken counting in chunk splitter
         prompt_file_resolved: Resolved prompt path for body formatting
         body_max_chunk_tokens: Optional override for max chunk tokens
@@ -277,7 +277,7 @@ def format_body_markdown_file(
 
     try:
         formatter = BodyFormatter(
-            processor=processor,
+            engine,
             model=model,
             prompt_file=prompt_file_resolved,
             max_chunk_tokens=body_max_chunk_tokens,

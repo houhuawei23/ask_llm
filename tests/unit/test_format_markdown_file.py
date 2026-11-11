@@ -41,19 +41,19 @@ def make_body_result(
 
 
 @pytest.fixture
-def processor():
+def engine():
     return MagicMock()
 
 
 class TestFormatBodyMarkdownFile:
-    def test_happy_path_writes_default_output_and_stats(self, processor, tmp_path):
+    def test_happy_path_writes_default_output_and_stats(self, engine, tmp_path):
         src = make_md_file(tmp_path)
         with patch(f"{MODULE}.BodyFormatter") as mock_bf:
             mock_bf.return_value.format_body.return_value = make_body_result()
 
             outcome = format_body_markdown_file(
                 str(src),
-                processor=processor,
+                engine=engine,
                 model="gpt-4o",
                 prompt_file_resolved="/tmp/prompt.md",
                 body_max_chunk_tokens=1234,
@@ -73,7 +73,7 @@ class TestFormatBodyMarkdownFile:
         assert outcome.checkpoint_path is None
         # Formatter received the routed parameters.
         kwargs = mock_bf.call_args.kwargs
-        assert kwargs["processor"] is processor
+        assert mock_bf.call_args.args[0] is engine
         assert kwargs["model"] == "gpt-4o"
         assert kwargs["prompt_file"] == "/tmp/prompt.md"
         assert kwargs["max_chunk_tokens"] == 1234
@@ -81,7 +81,7 @@ class TestFormatBodyMarkdownFile:
         mock_bf.return_value.format_body.assert_called_once()
         assert mock_bf.return_value.format_body.call_args.kwargs["source_file"] == str(src)
 
-    def test_output_option_accepts_file_or_directory(self, processor, tmp_path):
+    def test_output_option_accepts_file_or_directory(self, engine, tmp_path):
         src = make_md_file(tmp_path)
         out_dir = tmp_path / "outdir"
         out_dir.mkdir()
@@ -92,7 +92,7 @@ class TestFormatBodyMarkdownFile:
 
             to_dir = format_body_markdown_file(
                 str(src),
-                processor=processor,
+                engine=engine,
                 model="m",
                 prompt_file_resolved="p",
                 body_max_chunk_tokens=None,
@@ -104,7 +104,7 @@ class TestFormatBodyMarkdownFile:
             explicit.parent.mkdir()
             to_file = format_body_markdown_file(
                 str(src),
-                processor=processor,
+                engine=engine,
                 model="m",
                 prompt_file_resolved="p",
                 body_max_chunk_tokens=None,
@@ -122,13 +122,13 @@ class TestFormatBodyMarkdownFile:
         assert explicit.read_text(encoding="utf-8") == "FORMATTED BODY"
 
     def test_existing_output_blocks_without_force_and_overwrites_with_force(
-        self, processor, tmp_path
+        self, engine, tmp_path
     ):
         src = make_md_file(tmp_path)
         out = tmp_path / "out.md"
         out.write_text("PRE-EXISTING", encoding="utf-8")
         common = {
-            "processor": processor,
+            "engine": engine,
             "model": "m",
             "prompt_file_resolved": "p",
             "body_max_chunk_tokens": None,
@@ -153,7 +153,7 @@ class TestFormatBodyMarkdownFile:
         assert forced.ok
         assert out.read_text(encoding="utf-8") == "FORMATTED BODY"
 
-    def test_inplace_overwrites_source(self, processor, tmp_path):
+    def test_inplace_overwrites_source(self, engine, tmp_path):
         src = make_md_file(tmp_path)
 
         with patch(f"{MODULE}.BodyFormatter") as mock_bf:
@@ -161,7 +161,7 @@ class TestFormatBodyMarkdownFile:
 
             outcome = format_body_markdown_file(
                 str(src),
-                processor=processor,
+                engine=engine,
                 model="m",
                 prompt_file_resolved="p",
                 body_max_chunk_tokens=None,
@@ -175,14 +175,14 @@ class TestFormatBodyMarkdownFile:
         assert outcome.output_path == str(src)
         assert src.read_text(encoding="utf-8") == "FORMATTED BODY"
 
-    def test_formatter_failure_returns_error_without_writing(self, processor, tmp_path):
+    def test_formatter_failure_returns_error_without_writing(self, engine, tmp_path):
         src = make_md_file(tmp_path)
         with patch(f"{MODULE}.BodyFormatter") as mock_bf:
             mock_bf.return_value.format_body.side_effect = RuntimeError("api down")
 
             outcome = format_body_markdown_file(
                 str(src),
-                processor=processor,
+                engine=engine,
                 model="m",
                 prompt_file_resolved="p",
                 body_max_chunk_tokens=None,
@@ -197,7 +197,7 @@ class TestFormatBodyMarkdownFile:
         assert outcome.output_path is None
         assert not (tmp_path / "doc_formatted.md").exists()
 
-    def test_partial_failure_carries_failed_chunks_and_checkpoint_path(self, processor, tmp_path):
+    def test_partial_failure_carries_failed_chunks_and_checkpoint_path(self, engine, tmp_path):
         src = make_md_file(tmp_path)
         failed = [FailedChunkInfo(1, "chunk", "tmpl", "boom", 2)]
         with patch(f"{MODULE}.BodyFormatter") as mock_bf:
@@ -207,7 +207,7 @@ class TestFormatBodyMarkdownFile:
 
             outcome = format_body_markdown_file(
                 str(src),
-                processor=processor,
+                engine=engine,
                 model="m",
                 prompt_file_resolved="p",
                 body_max_chunk_tokens=None,
@@ -224,7 +224,7 @@ class TestFormatBodyMarkdownFile:
 
 
 class TestFormatOneMarkdownFile:
-    def test_title_dispatch_formatters_and_write(self, processor, tmp_path):
+    def test_title_dispatch_formatters_and_write(self, engine, tmp_path):
         src = make_md_file(tmp_path, content="# intro\n\nparagraph\n\n## details\n\nmore text\n")
         with (
             patch(f"{MODULE}.HeadingFormatter") as mock_hf,
@@ -241,7 +241,7 @@ class TestFormatOneMarkdownFile:
 
             outcome = format_one_markdown_file(
                 str(src),
-                processor=processor,
+                engine=engine,
                 model="gpt-test",
                 prompt_file_resolved="prompts/t.md",
                 heading_batch_size=42,
@@ -260,7 +260,7 @@ class TestFormatOneMarkdownFile:
         assert [h.title for h in headings] == ["intro", "details"]
         assert formatter.format_headings.call_args.kwargs["source_file"] == str(src)
         kwargs = mock_hf.call_args.kwargs
-        assert kwargs["processor"] is processor
+        assert mock_hf.call_args.args[0] is engine
         assert kwargs["prompt_file"] == "prompts/t.md"
         assert kwargs["batch_size"] == 42
         assert kwargs["concurrency"] == 3
@@ -270,7 +270,7 @@ class TestFormatOneMarkdownFile:
         assert len(apply_args[1]) == 2
         assert apply_args[2] == ["# Intro", "## Details"]
 
-    def test_title_partial_failure_reports_batches_and_checkpoint(self, processor, tmp_path):
+    def test_title_partial_failure_reports_batches_and_checkpoint(self, engine, tmp_path):
         src = make_md_file(tmp_path, content="# only\n\ntext\n")
         failed = [FailedChunkInfo(0, "batch", "tmpl", "err", 0)]
         with (
@@ -285,7 +285,7 @@ class TestFormatOneMarkdownFile:
 
             outcome = format_one_markdown_file(
                 str(src),
-                processor=processor,
+                engine=engine,
                 model="gpt-test",
                 prompt_file_resolved="p",
                 heading_batch_size=None,
@@ -300,12 +300,12 @@ class TestFormatOneMarkdownFile:
         assert outcome.failed_chunks == failed
         assert outcome.checkpoint_path == "/cp/title.json"
 
-    def test_skip_paths_no_headings_unsupported_suffix_empty_file(self, processor, tmp_path):
+    def test_skip_paths_no_headings_unsupported_suffix_empty_file(self, engine, tmp_path):
         no_headings = make_md_file(tmp_path, name="plain.md", content="just text\n\nno heads")
         (tmp_path / "notes.txt").write_text("x", encoding="utf-8")
         empty = make_md_file(tmp_path, name="empty.md", content="   \n")
         kwargs = {
-            "processor": processor,
+            "engine": engine,
             "model": "gpt-test",
             "prompt_file_resolved": "p",
             "heading_batch_size": None,

@@ -62,7 +62,7 @@ class BatchTask(BaseModel):
     model_settings: ModelConfig | None = None  # Optional per-task model configuration
     # Value set MUST stay aligned with TaskKind in constants.py so
     # estimate_output_tokens can look up multipliers without error fallbacks.
-    task_kind: Literal["translation", "paper_explain"] = "translation"
+    task_kind: Literal["translation", "paper_explain", "format"] = "translation"
     return_reasoning: bool = False
 
 

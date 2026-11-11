@@ -15,7 +15,7 @@ from loguru import logger
 
 from ask_llm.config.context import get_config_or_none
 from ask_llm.core.binary_splitter import create_markdown_splitter
-from ask_llm.mdformat.chunked_llm_job import ChunkedLLMJob
+from ask_llm.mdformat.chunked_llm_job import ChunkedLLMJob, FormatEngine
 from ask_llm.mdformat.checkpoint import (
     FailedChunkInfo,
     FormatCheckpoint,
@@ -24,7 +24,6 @@ from ask_llm.mdformat.checkpoint import (
 )
 from ask_llm.core.markdown_structure import MarkdownStructure
 from ask_llm.core.models import RequestMetadata
-from ask_llm.engine.processor import RequestProcessor
 from ask_llm.core.text_splitter import TextChunk, join_chunks_position_aware
 from ask_llm.utils.token_counter import TokenCounter
 
@@ -83,7 +82,7 @@ class BodyFormatter(ChunkedLLMJob):
 
     def __init__(
         self,
-        processor: RequestProcessor,
+        engine: FormatEngine,
         model: str,
         prompt_template: str | None = None,
         prompt_file: str | None = None,
@@ -96,7 +95,7 @@ class BodyFormatter(ChunkedLLMJob):
         """Initialize body formatter.
 
         Args:
-            processor: RequestProcessor instance for LLM API calls
+            engine: Format engine bundle (executor + provider cache + model config)
             model: Model name for tiktoken token counting in splitter
             prompt_template: Custom prompt template (overrides default)
             prompt_file: Path to prompt template file (overrides prompt_template)
@@ -109,7 +108,7 @@ class BodyFormatter(ChunkedLLMJob):
         lr = get_config_or_none()
         fb_config = lr.unified_config.format_body if lr is not None else _DEFAULT_FORMAT_BODY
         super().__init__(
-            processor,
+            engine,
             prompt_template=prompt_template,
             prompt_file=prompt_file,
             concurrency=self._pick(concurrency, fb_config.concurrency),
@@ -341,13 +340,12 @@ class BodyFormatter(ChunkedLLMJob):
         Returns:
             Tuple of (chunk_id, formatted_content, metadata)
         """
-        result = self.processor.process_with_metadata(
-            content=chunk.content,
-            prompt_template=template,
+        formatted, metadata = self._execute_unit(
+            chunk.content,
+            template,
             max_tokens=self.max_output_tokens,
         )
-        assert result.metadata is not None
-        return chunk.chunk_id, result.content.rstrip(), result.metadata
+        return chunk.chunk_id, formatted.rstrip(), metadata
 
     # Chunk types produced by artificial contiguous cuts (hard splits) live in
     # ``text_splitter.HARD_SPLIT_TYPES`` (shared with the translation
@@ -391,7 +389,7 @@ class BodyFormatter(ChunkedLLMJob):
     def resume_from_checkpoint(
         cls,
         checkpoint_path: str,
-        processor: RequestProcessor,
+        engine: FormatEngine,
         model: str,
     ) -> BodyFormatResult:
         """Resume formatting from a checkpoint file.
@@ -401,7 +399,7 @@ class BodyFormatter(ChunkedLLMJob):
 
         Args:
             checkpoint_path: Path to checkpoint JSON file
-            processor: RequestProcessor instance
+            engine: Format engine bundle (executor + provider cache + model config)
             model: Model name
 
         Returns:
@@ -418,7 +416,7 @@ class BodyFormatter(ChunkedLLMJob):
         )
 
         formatter = cls(
-            processor=processor,
+            engine,
             model=model or checkpoint.model,
             prompt_template=checkpoint.prompt_template,
             max_chunk_tokens=checkpoint.max_chunk_tokens,

@@ -19,7 +19,7 @@ from ask_llm.config.loader import ConfigLoader
 from ask_llm.mdformat.checkpoint import FormatCheckpoint
 from ask_llm.mdformat.body_formatter import BodyFormatter
 from ask_llm.core.models import ProcessingResult, RequestMetadata
-from ask_llm.engine.processor import RequestProcessor
+from tests.fakes import make_format_engine
 from ask_llm.core.protocols import LLMProviderProtocol
 
 _BODY_TEMPLATE = "Format this text: {content}"
@@ -29,33 +29,9 @@ _PARAGRAPHS = [f"Paragraph number {i:03d} with some filler text." for i in range
 _BODY_TEXT = "\n\n".join(_PARAGRAPHS)
 
 
-def _make_processor(responder) -> RequestProcessor:
-    """Build a processor whose LLM call is delegated to *responder*."""
-    mock_provider = MagicMock(spec=LLMProviderProtocol)
-    mock_provider.name = "mock"
-    mock_provider.default_model = "mock-model"
-    mock_provider.config = MagicMock()
-    mock_provider.config.api_temperature = 0.7
-    processor = RequestProcessor(mock_provider)
-
-    def mock_process_with_metadata(*args, **kwargs):
-        content = responder(kwargs["content"])
-        return ProcessingResult(
-            content=content,
-            metadata=RequestMetadata(
-                provider="mock",
-                model="mock-model",
-                temperature=0.7,
-                input_words=10,
-                input_tokens=20,
-                output_words=10,
-                output_tokens=20,
-                latency=0.1,
-            ),
-        )
-
-    processor.process_with_metadata = mock_process_with_metadata
-    return processor
+def _make_engine(responder):
+    """Build a FormatEngine whose LLM call is delegated to *responder*."""
+    return make_format_engine(responder=responder, template=_BODY_TEMPLATE)
 
 
 def _raise_sigint(_content: str) -> str:
@@ -85,7 +61,7 @@ class TestBodyFormatInterrupt:
             return _format_all(content)
 
         formatter = BodyFormatter(
-            _make_processor(responder),
+            _make_engine(responder),
             model="mock-model",
             prompt_template=_BODY_TEMPLATE,
             max_chunk_tokens=40,
@@ -116,7 +92,7 @@ class TestBodyFormatInterrupt:
 
         # 4. Resume must complete the document.
         ok_formatter = BodyFormatter(
-            _make_processor(_format_all),
+            _make_engine(_format_all),
             model="mock-model",
             prompt_template=_BODY_TEMPLATE,
             max_chunk_tokens=120,
@@ -124,7 +100,7 @@ class TestBodyFormatInterrupt:
         )
         resumed = BodyFormatter.resume_from_checkpoint(
             result.checkpoint_path,
-            ok_formatter.processor,
+            ok_formatter.engine,
             model="mock-model",
         )
         assert resumed.failed_chunks == []
@@ -139,7 +115,7 @@ class TestBodyFormatInterrupt:
         source = tmp_path / "ok.md"
         source.write_text(_BODY_TEXT, encoding="utf-8")
         formatter = BodyFormatter(
-            _make_processor(_format_all),
+            _make_engine(_format_all),
             model="mock-model",
             prompt_template=_BODY_TEMPLATE,
             max_chunk_tokens=120,
@@ -174,7 +150,7 @@ class TestTitleCheckpointModel:
             return "# formatted"
 
         formatter = HeadingFormatter(
-            _make_processor(responder),
+            _make_engine(responder),
             prompt_template="Format: {content}",
             model="real-model",
             batch_size=1,
