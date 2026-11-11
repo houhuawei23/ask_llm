@@ -195,9 +195,15 @@ ask_llm/
 ├── prompts/              # Prompt templates (paper/, tech-paper-trans.md, …)
 ├── src/ask_llm/          # Main package (prompts → symlink to ../prompts)
 │   ├── cli/              # Typer CLI (app.py, commands/, common.py, errors.py)
-│   ├── core/             # Core logic (batch, processor, paper_explain, …)
+│   ├── core/             # Kernel spine (models, protocols, splitting)
+│   ├── engine/           # LLM execution engine + execution vocabulary
+│   ├── batch/            # Batch task-run machinery
+│   ├── translation/      # Translation domain
+│   ├── mdformat/         # Markdown formatting domain
+│   ├── paper/            # Paper explanation domain
+│   ├── services/         # Cross-domain glue (ask, dry-run)
 │   ├── config/           # Configuration
-│   └── utils/            # Utilities
+│   └── utils/            # Infrastructure utilities
 ├── tests/                # Tests
 ├── docs/                 # Documentation
 └── default_config.yml    # Created by `ask-llm config init` in ~/.config/ask_llm/ (not in repo)
@@ -206,14 +212,14 @@ ask_llm/
 ### Batch, translation, and paper internals
 
 - `ask_llm.cli.session` — shared config load (`ConfigLoader` + `set_config`), `ConfigManager`, CLI overrides, API key gate, pricing hint, and `bootstrap_command()` used by `trans`, `paper`, and `batch`.
-- `ask_llm.core.command_runner` — `run_global_batch_tasks` creates `GlobalBatchProcessor` (in `core/batch_processor.py`) and runs `process_global_tasks` (optional worker clamp vs. task count for paper).
-- `ask_llm.core.command_runner` — `run_with_checkpoint` shared checkpoint lifecycle (resume filter → run → merge → save → unlink on clean success) for `batch` and `trans`.
-- `ask_llm.core.markdown_structure` — single-pass Markdown parser (fence ranges, frontmatter, heading spans) consumed by splitting and formatting.
+- `ask_llm.batch.command_runner` — `run_global_batch_tasks` creates `GlobalBatchProcessor` (in `batch/processor.py`) and runs `process_global_tasks` (optional worker clamp vs. task count for paper).
+- `ask_llm.batch.command_runner` — `run_with_checkpoint` shared checkpoint lifecycle (resume filter → run → merge → save → unlink on clean success) for `batch`, `trans`, and `paper`.
+- `ask_llm.core.markdown_structure` (kernel) — single-pass Markdown parser (fence ranges, frontmatter, heading spans) consumed by splitting and formatting.
 - `ask_llm.core.binary_splitter` — budget-pluggable Markdown splitter (`TokenBudget` with `prompt_overhead`); 
-- `ask_llm.core.chunked_llm_job` — shared orchestration base for `HeadingFormatter` / `BodyFormatter` (prompt loading, runner wiring, checkpoint save/resume).
-- `ask_llm.utils.engine_facade` — facade over the litellm-backed adapter (`ask_llm.core.provider_adapter`; `create_engine_adapter`, `load_engine_providers_config`). litellm is imported lazily and only there.
-- `BatchTask.task_kind` — `"translation"` or `"paper_explain"` (see `core/batch_models.py`); `paper` builds its tasks directly in `services/paper_service.py`.
-- `ask_llm.services.translation_service` — aggregator; per-file work lives in `text_file_translator` and `notebook_file_translator` collaborators.
+- `ask_llm.mdformat.chunked_llm_job` — shared orchestration base for `HeadingFormatter` / `BodyFormatter` (prompt loading, engine wiring via `FormatEngine`, checkpoint save/resume); format units run through `TaskExecutor` like every other LLM attempt.
+- `ask_llm.utils.engine_facade` — facade over the litellm-backed adapter (`ask_llm.engine.provider_adapter`; `create_engine_adapter`, `load_engine_providers_config`). litellm is imported lazily and only there.
+- `BatchTask.task_kind` — `"translation"`, `"paper_explain"`, or `"format"` (see `engine/task_models.py`); `paper` builds its tasks in `paper/service.py`, format units are synthetic `BatchTask`s built by `mdformat/chunked_llm_job.py`.
+- `ask_llm.translation.service` — aggregator; per-file work lives in `translation/text_file.py` and `translation/notebook_file.py` collaborators.
 
 ## Development
 

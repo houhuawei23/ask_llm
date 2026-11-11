@@ -14,6 +14,13 @@
 
 ## Project Structure
 
+The package is organized along two axes: **layers** (cli → services → domain
+packages → core/utils/config) and **domains** (engine / batch / translation /
+mdformat / paper). Import direction is enforced by `tests/test_layering.py`:
+domain packages depend on `engine` and the kernel but never on each other,
+except two sanctioned edges — `translation → batch` and `paper → batch`
+(both run on the batch task machinery).
+
 ```
 ask_llm/
 ├── src/ask_llm/              # Main package
@@ -24,50 +31,63 @@ ask_llm/
 │   │   ├── commands/         # Per-command modules (ask, chat, batch, trans, paper, format_cmd, config, diagnose)
 │   │   ├── common.py         # Shared CLI helpers
 │   │   ├── options.py        # Shared Annotated option aliases (provider/model/retries/report/...)
-│   │   ├── session.py        # CLI bootstrap (resolve_and_prepare, gate_api_key_or_exit; moved from config/cli_session, 2.28.1)
+│   │   ├── session.py        # CLI bootstrap (resolve_and_prepare, gate_api_key_or_exit)
 │   │   └── errors.py         # CLI error mapping (cli_errors context manager, raise_unexpected_cli_error)
-│   ├── core/                 # Core business logic
+│   ├── core/                 # Kernel: shared spine, imports no domain package
 │   │   ├── models.py                  # Pydantic data models (ChatMessage/ChatHistory, RequestMetadata)
-│   │   ├── processor.py               # RequestProcessor (prompt format + LLM call)
-│   │   ├── chat.py                    # Interactive chat session (from_initial_context bootstrap)
-│   │   ├── batch_models.py            # BatchTask, BatchResult, AttemptRecord, BatchStatistics, TaskStatus
-│   │   ├── batch_processor.py         # GlobalBatchProcessor (thin orchestrator: retry gating + lane pool sizing)
-│   │   ├── task_executor.py           # Single-config attempt: rate-limit + adapter + stream + metadata
-│   │   ├── stream_collector.py        # Streaming + token collection (pure)
-│   │   ├── progress_presenter.py      # Per-worker Rich progress bars
-│   │   ├── provider_manager.py        # Build provider adapter cache for a batch
-│   │   ├── command_runner.py          # run_with_checkpoint (shared checkpoint lifecycle for batch/trans)
-│   │   ├── concurrent.py              # BoundedRetryRunner (single-queue scheduler + retry heap + SIGINT; owns the retryable gate)
+│   │   ├── protocols.py               # LLMProviderProtocol (+ ReasoningChunk, TokenUsage)
+│   │   ├── constants.py               # APPROX_TOKEN_SAFETY_FACTOR, TaskKind, MAX_CONCURRENCY, defaults
 │   │   ├── checkpoint.py              # Generic atomic checkpoint base (tmp + os.replace)
-│   │   ├── batch_checkpoint.py        # Concrete checkpoint for batch/translation tasks
-│   │   ├── telemetry.py               # LogContext, bind_context (error classification lives in error_keywords)
-│   │   ├── execution_report.py        # Structured execution reports + shared export_execution_report (--report)
-│   │   ├── error_keywords.py          # Single authority: (keyword -> category, transient) rule table
-│   │   ├── response_parser.py         # unwrap_translation_payload (JSON / LaTeX-escape repair)
-│   │   ├── translator.py              # Translation prompt assembly
 │   │   ├── text_splitter.py           # TextChunk + detect_file_type + shared position-aware chunk joiner
 │   │   ├── markdown_structure.py      # Single-pass parser: fences, frontmatter, heading spans
-│   │   ├── binary_splitter.py         # BinarySplitter + TokenBudget (safety factor, prompt_overhead, hard split)
-│   │   ├── chunked_llm_job.py         # Shared orchestration base for Heading/Body formatters
-│   │   ├── md_heading_formatter.py    # Heading format pipeline
-│   │   ├── md_body_formatter.py       # Body format pipeline (frontmatter carve + position-aware reassembly)
-│   │   ├── format_checkpoint.py       # Format checkpoint v2 (original_text + chunk_spans for lossless resume)
-│   │   ├── format_markdown_file.py    # Single-file format workflow (title/body dispatch)
-│   │   ├── paper_explain.py           # Paper explanation pipeline
-│   │   ├── paper_explain_pipeline.py  # Paper pipeline domain model + YAML loader (moved from config/ in P2.6)
-│   │   ├── protocols.py               # LLMProviderProtocol
-│   │   └── constants.py               # APPROX_TOKEN_SAFETY_FACTOR, TaskKind, MAX_CONCURRENCY, defaults
-│   ├── services/            # Use-case / orchestration services
+│   │   └── binary_splitter.py         # BinarySplitter + TokenBudget (safety factor, prompt_overhead, hard split)
+│   ├── engine/               # LLM execution engine + execution vocabulary
+│   │   ├── task_models.py             # BatchTask/BatchResult/ModelConfig/TaskStatus (shared execution types)
+│   │   ├── processor.py               # RequestProcessor (prompt format + LLM call)
+│   │   ├── task_executor.py           # Single-config attempt: rate-limit + adapter + stream + metadata
+│   │   ├── stream_collector.py        # Streaming + token collection (pure)
+│   │   ├── provider_adapter.py        # First-party litellm-backed adapter
+│   │   ├── provider_manager.py        # Build provider adapter cache for a batch
+│   │   ├── concurrent.py              # BoundedRetryRunner (single-queue scheduler + retry heap + SIGINT)
+│   │   ├── progress_presenter.py      # Per-worker Rich progress bars
+│   │   ├── error_keywords.py          # Single authority: (keyword -> category, transient) rule table
+│   │   ├── telemetry.py               # LogContext, bind_context
+│   │   └── chat.py                    # Interactive chat session (from_initial_context bootstrap)
+│   ├── batch/                # Batch task-run machinery (shared by translation/paper)
+│   │   ├── processor.py               # GlobalBatchProcessor (retry gating + lane pool sizing)
+│   │   ├── checkpoint.py              # Concrete checkpoint for batch/translation tasks
+│   │   ├── command_runner.py          # run_with_checkpoint (shared checkpoint lifecycle for batch/trans/paper)
+│   │   ├── execution_report.py        # Structured execution reports + shared export_execution_report (--report)
+│   │   ├── loader.py                  # Batch YAML config loading (strict validation)
+│   │   ├── exporter.py                # Batch result export (streaming iterencode)
+│   │   └── service.py                 # Batch orchestration (run_batch_from_config + print/export)
+│   ├── translation/          # Translation domain
+│   │   ├── translator.py              # Translation prompt assembly
+│   │   ├── response_parser.py         # unwrap_translation_payload (JSON / LaTeX-escape repair)
+│   │   ├── text_file.py               # Per-file text/markdown translation
+│   │   ├── notebook_file.py           # Per-notebook translation
+│   │   ├── notebook_cells.py          # Jupyter notebook markdown-cell translation
+│   │   ├── options.py                 # TranslationOptions / *JobResult / *SessionResult
+│   │   ├── chunk_balance.py           # rebalance_translation_chunks (routes through BinarySplitter)
+│   │   ├── path_resolver.py           # resolve_trans_input_paths / is_directory_output / resolve_translation_output_path
+│   │   ├── exporter.py                # Translation export
+│   │   └── service.py                 # Translation aggregator (delegates to text/notebook collaborators)
+│   ├── mdformat/             # Markdown formatting domain
+│   │   ├── chunked_llm_job.py         # Shared job skeleton + FormatEngine seam (routes through TaskExecutor)
+│   │   ├── heading_formatter.py       # Heading format pipeline
+│   │   ├── body_formatter.py          # Body format pipeline (frontmatter carve + position-aware reassembly)
+│   │   ├── checkpoint.py              # Format checkpoint v2 (original_text + chunk_spans for lossless resume)
+│   │   ├── pipeline.py                # Single-file format workflow (title/body dispatch)
+│   │   ├── path_discovery.py          # Markdown path discovery
+│   │   └── service.py                 # Format orchestration (run_format + resume)
+│   ├── paper/                # Paper explanation domain
+│   │   ├── pipeline.py                # Paper pipeline domain model + YAML loader
+│   │   ├── explain.py                 # Paper explanation pipeline
+│   │   └── service.py                 # Paper explain orchestration (returns PaperSessionResult)
+│   ├── services/            # Cross-domain glue only
 │   │   ├── ask_service.py              # Single-request incl. streaming iter_stream (0 typer, returns dataclass)
-│   │   ├── batch_service.py            # Batch orchestration (run_batch_from_config + BatchService print/export)
-│   │   ├── translation_service.py      # Translation aggregator (delegates to text/notebook collaborators)
-│   │   ├── text_file_translator.py     # Per-file text/markdown translation (P4.5)
-│   │   ├── notebook_file_translator.py # Per-notebook translation (P4.5)
-│   │   ├── notebook_translator.py      # Jupyter notebook markdown-cell translation (moved from utils/, 2.28.1)
-│   │   ├── translation_options.py      # TranslationOptions / *JobResult / *SessionResult
-│   │   ├── paper_service.py            # Paper explain orchestration (returns PaperSessionResult)
-│   │   └── format_service.py           # Format orchestration
-│   ├── config/              # Configuration management
+│   │   └── dry_run.py                  # Cost/size estimation shared by batch/trans/format dry runs
+│   ├── config/              # Configuration management (leaf layer)
 │   │   ├── loader.py                   # ConfigLoader (single model_validate pass)
 │   │   ├── env.py                      # ${VAR} + ASK_LLM_* overrides
 │   │   ├── merge.py                    # _deep_merge + provenance (record_leaves)
@@ -75,30 +95,25 @@ ask_llm/
 │   │   ├── unified_config.py           # UnifiedConfig (single source: providers + behavior sections)
 │   │   ├── context.py                  # service-locator: get_config_or_none (runtime-leaf, typing-only loader import)
 │   │   ├── manager.py                  # ConfigManager (provider/model overrides)
-│   │   └── models.py                   # ProviderConfig (moved from core/models, 2.28.1 — keeps config a leaf layer)
-│   └── utils/              # Utility modules
+│   │   └── models.py                   # ProviderConfig — keeps config a leaf layer
+│   └── utils/               # Infrastructure utilities (no domain imports)
 │       ├── engine_facade.py            # facade over the litellm-backed adapter (create_engine_adapter, load_engine_providers_config)
 │       ├── provider_cache.py           # ProviderAdapterCache (process-wide LRU)
-│       ├── model_limits.py             # DeepSeek max_tokens caps + ModelLimits (renamed from provider_specs, P4.6b)
+│       ├── model_limits.py             # DeepSeek max_tokens caps + ModelLimits
 │       ├── api_key_gate.py             # Pure key checks + UnresolvedAPIKeyError (interactive gate lives in cli.session)
 │       ├── rate_limiter.py             # GlobalRateLimiter (per-(provider,model) token bucket)
 │       ├── token_counter.py            # TokenCounter (cl100k_base approximation for DeepSeek/Qwen)
-│       ├── chunk_balance.py            # rebalance_translation_chunks (routes through BinarySplitter)
 │       ├── console.py                  # Rich + loguru console wrapper
 │       ├── file_handler.py             # File I/O with on_chunk progress callbacks
-│       ├── batch_loader.py             # Batch YAML config loading (strict validation)
-│       ├── batch_exporter.py           # Batch result export (streaming iterencode)
-│       ├── translation_exporter.py     # Translation export
 │       ├── export_formats.py           # detect_export_format (single extension table)
 │       ├── pricing.py                  # Pricing lookup
-│       ├── path_resolver.py            # resolve_trans_input_paths / is_directory_output / resolve_translation_output_path
 │       ├── prompt_resolver.py          # Prompt loading (@ prefix) + expand_prompt ({content} replace semantics)
-│       ├── md_path_discovery.py        # Markdown path discovery for format
 │       ├── preflight.py                # Pre-run API health probes (shared by batch validation + CLI gate)
 │       └── interactive_config.py       # Interactive provider/key configuration
 ├── tests/                  # Tests
 │   ├── unit/               # Unit tests
 │   ├── integration/        # Integration tests
+│   ├── fakes.py            # Provider-level fakes for the engine seam (FormatEngine)
 │   └── conftest.py         # Pytest fixtures
 ├── docs/                   # Documentation
 ├── prompts/                # Prompt templates (paper/, md-*-format, trans, ...) — symlinked into src/ask_llm/prompts

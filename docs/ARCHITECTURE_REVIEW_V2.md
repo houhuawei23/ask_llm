@@ -754,3 +754,33 @@ format 与 batch 走同一引擎的 grep 不变量；增量 checkpoint 中断回
 未做（有意保留）：`threads` / `max_concurrent_api_calls` 双字段合并（涉及用户 YAML 兼容，
 留待单独版本）；core → utils.console 的注入化去耦（chat/execution_report/batch_models 三处，
 属 R 计划 R2 范畴）。
+
+### R5：领域包重组 + 第二管线收口（2026-11-11 落地）
+
+在 v2.28.1 分层守卫之上，本轮完成了本报告 §0 裂缝 1（第二条执行管线）的收口，并把"层内一锅粥"
+的 core/utils 重组为领域维度。七阶段独立提交，全程 pytest 全绿（825 passed）：
+
+1. **P1 engine 抽出**：core/ 30 个平铺模块中属于 LLM 执行引擎的 10 个（processor /
+   task_executor / stream_collector / provider_manager / provider_adapter / concurrent /
+   progress_presenter / telemetry / error_keywords / chat）迁入 `engine/`。
+2. **P2–P5 领域组装**：`batch/`（任务运行机制：processor/checkpoint/command_runner/
+   execution_report + loader/exporter/service）、`translation/`（10 个模块，含
+   response_parser 归位与 utils 三个领域 helper）、`mdformat/`（7 个模块）、`paper/`
+   （3 个模块）。`core/` 收敛为纯内核脊柱（models / protocols / constants / checkpoint +
+   切分三原语 text_splitter / markdown_structure / binary_splitter），`services/` 只剩
+   跨域 glue（ask_service / dry_run），`utils/` 只剩纯基础设施。
+3. **P6a 执行词汇表升格**：`batch_models` → `engine/task_models`——BatchTask/BatchResult/
+   ModelConfig/TaskStatus 是所有 TaskExecutor 消费方共享的类型，归 engine 所有后
+   层级规则才诚实（engine 不得依赖 batch）。
+4. **P6b 第二管线收口**：`chunked_llm_job` 不再直接调 RequestProcessor+BoundedRetryRunner
+   的私有组合，而是构造合成 `BatchTask(task_kind="format")` 走 `TaskExecutor.try_run_with_config`
+   ——format 路径自此获得限流 acquire、provider 缓存查找、error_keywords 分类、空响应守卫
+   与执行遥测（§0 裂缝 1 兑现）。调度/重试仍归 BoundedRetryRunner，executor 只拥有单次尝试。
+   CLI 侧经 `FormatEngine`（executor + provider_cache + model_config）bundle 注入。
+5. **P7 层级守卫升级**：`tests/test_layering.py` 从"四层方向"升级为"领域图"——域包依赖
+   engine 与内核、互不依赖，仅两条特批边（translation→batch、paper→batch，二者跑在批任务
+   机制上），并由 `test_sanctioned_domain_edges_exist` 保证特批边不被无声废弃。
+
+遗留（沿袭 §R3）：`FormatService` 的 SessionResult 契约统一仍未做；format 路径的
+progress 展示仍走文件级 Rich Progress（未接 ProgressPresenter 的 per-task 形态），
+可在后续把 `_run_units` 的进度条接到 engine 层时一并处理。
