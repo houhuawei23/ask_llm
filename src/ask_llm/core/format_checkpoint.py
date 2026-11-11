@@ -22,6 +22,11 @@ v4 also carries per-failed-chunk ``context_headings`` (audit 3.5): heading
 batches retry with the same level-reference context a fresh run used, and the
 ``take_last_only`` parse stays symmetric. The field defaults to empty, so
 early v4 files load unchanged.
+
+Note: every resume entry point refuses ``version < 4`` outright. The
+``from_dict`` tolerances for pre-v4 fields therefore exist only so an old
+file can be *parsed* (its ``version`` read) and rejected with the friendly
+message, instead of crashing on a missing key first.
 """
 
 from __future__ import annotations

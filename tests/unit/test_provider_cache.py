@@ -130,24 +130,6 @@ class TestAudit34Lifecycle:
         adapter.close.assert_called_once()
         assert not pc_mod._adapters
 
-    def test_clear_closes_underlying_http_client(self):
-        """Engine adapters without close() still release _provider._client."""
-        import ask_llm.utils.provider_cache as pc_mod
-
-        inner = MagicMock()  # legacy adapter shape: no close(), holds _client
-        inner.close = None  # explicit None: MagicMock auto-creation ignores del
-        adapter = MagicMock()
-        adapter.close = None
-        adapter._client = None
-        adapter._provider = inner
-
-        with patch("ask_llm.utils.provider_cache.create_engine_adapter", return_value=adapter):
-            ProviderAdapterCache.get(_make_config(), default_model="gpt-4")
-
-        ProviderAdapterCache.clear()
-
-        inner._client.close.assert_called_once()
-
     def test_eviction_closes_oldest_adapter(self):
         """LRU eviction beyond maxsize closes the evicted adapter."""
         import ask_llm.utils.provider_cache as pc_mod

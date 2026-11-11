@@ -468,9 +468,9 @@ class BodyFormatter(ChunkedLLMJob):
                 )
 
         # Merge in order. D5: when the checkpoint carries the original body text
-        # and per-chunk spans (v2+), use the same lossless position-aware joiner
-        # as a fresh run so resume output matches a non-resumed run. v1 files
-        # (no spans) keep the legacy "\n\n" join.
+        # and per-chunk spans, use the same lossless position-aware joiner as a
+        # fresh run so resume output matches a non-resumed run. The legacy
+        # "\n\n" join remains as a guard for any span/result count mismatch.
         all_ids = sorted(result_map.keys())
         final_chunks = [result_map[i] for i in all_ids]
         spans_map = {

@@ -62,34 +62,13 @@ def _drain() -> list[LLMProviderProtocol]:
 def _close_adapter(adapter: LLMProviderProtocol) -> None:
     """Best-effort release of *adapter*'s underlying resources.
 
-    The litellm-backed adapter exposes a real (no-op) ``close()``, which the
-    first probe branch picks up. The legacy fallbacks below (``_provider``,
-    ``_provider._client``) remain for old adapter shapes; only raw attributes
-    are probed. Every failure is swallowed: closing is hygiene, never an error
-    at eviction or interpreter exit.
+    Every failure is swallowed: closing is hygiene, never an error at eviction
+    or interpreter exit.
     """
-    candidates: list[Any] = [adapter]
-    inner = getattr(adapter, "_provider", None)
-    if inner is not None:
-        candidates.append(inner)
-    for obj in candidates:
-        close = getattr(obj, "close", None)
-        if callable(close):
-            try:
-                close()
-                return
-            except Exception as e:
-                logger.debug(f"Provider adapter close() failed (ignored): {e}")
-                return
-        client = getattr(obj, "_client", None)
-        client_close = getattr(client, "close", None)
-        if callable(client_close):
-            try:
-                client_close()
-                return
-            except Exception as e:
-                logger.debug(f"Provider HTTP client close() failed (ignored): {e}")
-                return
+    try:
+        adapter.close()
+    except Exception as e:
+        logger.debug(f"Provider adapter close() failed (ignored): {e}")
 
 
 def _close_all_adapters() -> None:

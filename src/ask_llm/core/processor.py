@@ -2,7 +2,6 @@
 
 import time
 from collections.abc import Iterator
-from typing import Any
 
 from loguru import logger
 
@@ -51,22 +50,11 @@ def _call_kwargs(
 def _iter_provider_response(
     gen: Iterator[str | ReasoningChunk] | str | ReasoningChunk,
 ) -> Iterator[str | ReasoningChunk]:
-    """Yield chunks from a provider call result (single value or iterator).
-
-    Normalizes ``(content, reasoning)`` tuples into :class:`ReasoningChunk` —
-    some providers yield tuples even when reasoning was not requested.
-    """
+    """Yield chunks from a provider call result (single value or iterator)."""
     if isinstance(gen, (str, ReasoningChunk)):
         yield gen
         return
-    # Item type is Any on purpose: adapters declare the typed shapes above but
-    # tolerate plain 2-tuples at runtime (see normalization below).
-    items: Iterator[Any] = gen
-    for item in items:
-        if isinstance(item, tuple) and len(item) == 2:
-            yield ReasoningChunk(content=item[0], reasoning=item[1])
-        else:
-            yield item
+    yield from gen
 
 
 class RequestProcessor:
