@@ -23,9 +23,11 @@ ask_llm/
 │   │   ├── app.py            # Typer app assembly and global callback
 │   │   ├── commands/         # Per-command modules (ask, chat, batch, trans, paper, format_cmd, config, diagnose)
 │   │   ├── common.py         # Shared CLI helpers
+│   │   ├── options.py        # Shared Annotated option aliases (provider/model/retries/report/...)
+│   │   ├── session.py        # CLI bootstrap (resolve_and_prepare, gate_api_key_or_exit; moved from config/cli_session, 2.28.1)
 │   │   └── errors.py         # CLI error mapping (cli_errors context manager, raise_unexpected_cli_error)
 │   ├── core/                 # Core business logic
-│   │   ├── models.py                  # Pydantic data models (ProviderConfig/SecretStr, RequestMetadata)
+│   │   ├── models.py                  # Pydantic data models (ChatMessage/ChatHistory, RequestMetadata)
 │   │   ├── processor.py               # RequestProcessor (prompt format + LLM call)
 │   │   ├── chat.py                    # Interactive chat session (from_initial_context bootstrap)
 │   │   ├── batch_models.py            # BatchTask, BatchResult, AttemptRecord, BatchStatistics, TaskStatus
@@ -61,6 +63,7 @@ ask_llm/
 │   │   ├── translation_service.py      # Translation aggregator (delegates to text/notebook collaborators)
 │   │   ├── text_file_translator.py     # Per-file text/markdown translation (P4.5)
 │   │   ├── notebook_file_translator.py # Per-notebook translation (P4.5)
+│   │   ├── notebook_translator.py      # Jupyter notebook markdown-cell translation (moved from utils/, 2.28.1)
 │   │   ├── translation_options.py      # TranslationOptions / *JobResult / *SessionResult
 │   │   ├── paper_service.py            # Paper explain orchestration (returns PaperSessionResult)
 │   │   └── format_service.py           # Format orchestration
@@ -72,12 +75,12 @@ ask_llm/
 │   │   ├── unified_config.py           # UnifiedConfig (single source: providers + behavior sections)
 │   │   ├── context.py                  # service-locator: get_config_or_none (runtime-leaf, typing-only loader import)
 │   │   ├── manager.py                  # ConfigManager (provider/model overrides)
-│   │   └── cli_session.py              # CLI bootstrap (resolve_and_prepare, gate_api_key_or_exit, bootstrap_command)
+│   │   └── models.py                   # ProviderConfig (moved from core/models, 2.28.1 — keeps config a leaf layer)
 │   └── utils/              # Utility modules
 │       ├── engine_facade.py            # facade over the litellm-backed adapter (create_engine_adapter, load_engine_providers_config)
 │       ├── provider_cache.py           # ProviderAdapterCache (process-wide LRU)
 │       ├── model_limits.py             # DeepSeek max_tokens caps + ModelLimits (renamed from provider_specs, P4.6b)
-│       ├── api_key_gate.py             # Pure key checks + UnresolvedAPIKeyError (interactive gate lives in cli_session)
+│       ├── api_key_gate.py             # Pure key checks + UnresolvedAPIKeyError (interactive gate lives in cli.session)
 │       ├── rate_limiter.py             # GlobalRateLimiter (per-(provider,model) token bucket)
 │       ├── token_counter.py            # TokenCounter (cl100k_base approximation for DeepSeek/Qwen)
 │       ├── chunk_balance.py            # rebalance_translation_chunks (routes through BinarySplitter)
@@ -88,7 +91,6 @@ ask_llm/
 │       ├── translation_exporter.py     # Translation export
 │       ├── export_formats.py           # detect_export_format (single extension table)
 │       ├── pricing.py                  # Pricing lookup
-│       ├── notebook_translator.py      # Jupyter notebook markdown-cell translation
 │       ├── path_resolver.py            # resolve_trans_input_paths / is_directory_output / resolve_translation_output_path
 │       ├── prompt_resolver.py          # Prompt loading (@ prefix) + expand_prompt ({content} replace semantics)
 │       ├── md_path_discovery.py        # Markdown path discovery for format
@@ -339,7 +341,7 @@ return a structured result the CLI translates into an exit code. Services raise
 user-facing messages and exit codes.
 
 ```python
-from ask_llm.config.cli_session import (
+from ask_llm.cli.session import (
     gate_api_key_or_exit,
     load_cli_session,
     resolve_and_prepare,
@@ -487,7 +489,7 @@ Requests are routed through litellm model strings (`deepseek/...`, `openai/...`,
 
 ### Adding New Models
 
-1. Add Pydantic model in `src/ask_llm/core/models.py`
+1. Add the Pydantic model in its layer (`core/models.py` for domain models, `config/models.py` / `unified_config.py` for configuration)
 2. Add tests in `tests/unit/test_models.py`
 3. Update documentation
 

@@ -729,3 +729,28 @@ format 与 batch 走同一引擎的 grep 不变量；增量 checkpoint 中断回
   providers.yml 的解析不再依赖工作目录（`utils/path_resolver.py`）。
 - **仍开放**：`FormatService` 返回 `None`/`RunStats`（无结构化 SessionResult）的 R 计划条目
   在 v2.28.0 时点仍未落地。
+
+### v2.28.1 增量（2026-11-11，五批次审查落地）
+
+四代理审查（架构 / 历史包袱 / 重复 / 鲁棒性）后的整改，按批次独立提交：
+
+1. **零风险清理**：死常量 `TOKEN_COUNT_CACHE_SIZE`、`AttemptRecord` 兼容 re-export、
+   引用已删 shim 的 docstring、diagnose 的 fallback 文案。
+2. **去重（净 −220 行）**：`cli/options.py` 共享 Annotated 选项别名；`concurrent.py` 两个
+   仅测试引用的转发包装移入测试；batch/translation 导出器双胞胎合并；`ModelConfig.model_key`
+   / `sum_result_tokens` 等 helper 收敛 8 处 `provider/model` 字符串拼接。
+3. **兼容层清除**：provider_cache 旧引擎形状探测、processor 2-tuple 归一化（均为 litellm
+   前时代不可达分支）；`text_splitter` 废弃 section 改为 fail-fast（与其他未知 section 一致）。
+   保留：两处嵌套/env 废弃键告警（extra="ignore" 下删除只会静默化，更糟）。
+4. **鲁棒性**：并行翻译 Ctrl-C 取消排队文件（原挂起继续烧 API）；multi-lane 第二次 Ctrl-C
+   真正硬杀（`os._exit(130)`）；空 LLM 响应判 FAILED 走重试（原记 SUCCESS 进 checkpoint，
+   resume 永久跳过该 chunk）。
+5. **架构搬家**：`ProviderConfig` → `config/models.py`（config 层恢复叶子地位）；
+   `config/cli_session.py` → `cli/session.py`；`utils/notebook_translator.py` → `services/`；
+   loader 内联 providers.yml 目录回退（不再经 engine_facade 穿层）。新增
+   `tests/test_layering.py` AST 守卫：config 不 import 上层，core/config/utils 不 import
+   cli/services。
+
+未做（有意保留）：`threads` / `max_concurrent_api_calls` 双字段合并（涉及用户 YAML 兼容，
+留待单独版本）；core → utils.console 的注入化去耦（chat/execution_report/batch_models 三处，
+属 R 计划 R2 范畴）。
