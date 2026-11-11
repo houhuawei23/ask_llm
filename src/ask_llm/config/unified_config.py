@@ -202,33 +202,19 @@ class FileConfig(BaseModel):
     )
 
 
-class FormatHeadingConfig(BaseModel):
-    """Markdown heading formatter configuration."""
+class _FormatConcurrencyBase(BaseModel):
+    """Concurrency/retry knobs shared by the two format pipelines."""
 
-    default_prompt_file: str = Field(
-        default="@prompts/md-heading-format.md",
-        description="Default prompt file path for heading formatting",
-    )
-    batch_size: int = Field(
-        default=80,
-        gt=0,
-        description="Max headings per LLM API call",
-    )
     concurrency: int = Field(
         default=4,
         gt=0,
-        description="Max concurrent API calls for heading batches",
-    )
-    context_heading_count: int = Field(
-        default=5,
-        ge=0,
-        description="Number of previous headings for context in batch processing",
+        description="Max concurrent API calls for this format pipeline",
     )
     retries: int = Field(
         default=3,
         ge=0,
         le=10,
-        description="Maximum retry attempts per heading batch",
+        description="Maximum retry attempts per API call",
     )
     retry_delay: float = Field(
         default=1.0,
@@ -242,7 +228,26 @@ class FormatHeadingConfig(BaseModel):
     )
 
 
-class FormatBodyConfig(BaseModel):
+class FormatHeadingConfig(_FormatConcurrencyBase):
+    """Markdown heading formatter configuration."""
+
+    default_prompt_file: str = Field(
+        default="@prompts/md-heading-format.md",
+        description="Default prompt file path for heading formatting",
+    )
+    batch_size: int = Field(
+        default=80,
+        gt=0,
+        description="Max headings per LLM API call",
+    )
+    context_heading_count: int = Field(
+        default=5,
+        ge=0,
+        description="Number of previous headings for context in batch processing",
+    )
+
+
+class FormatBodyConfig(_FormatConcurrencyBase):
     """Markdown body formatter configuration."""
 
     default_prompt_file: str = Field(
@@ -262,27 +267,6 @@ class FormatBodyConfig(BaseModel):
         description="Completion max_tokens per body chunk API call. Must cover reasoning "
         "models whose reasoning_tokens count against max_tokens; the previous engine's "
         "default of 2000 truncates reasoning_content and yields empty output.",
-    )
-    concurrency: int = Field(
-        default=4,
-        gt=0,
-        description="Max concurrent API calls for body chunks",
-    )
-    retries: int = Field(
-        default=3,
-        ge=0,
-        le=10,
-        description="Maximum retry attempts per body chunk",
-    )
-    retry_delay: float = Field(
-        default=1.0,
-        gt=0,
-        description="Initial delay between retries in seconds",
-    )
-    retry_delay_max: float = Field(
-        default=10.0,
-        gt=0,
-        description="Maximum retry delay cap in seconds",
     )
 
 

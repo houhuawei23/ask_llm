@@ -7,7 +7,13 @@ import nbformat
 from loguru import logger
 from nbformat import NotebookNode
 
-from ask_llm.core.batch_models import BatchResult, BatchTask, ModelConfig, TaskStatus
+from ask_llm.core.batch_models import (
+    BatchResult,
+    BatchTask,
+    ModelConfig,
+    TaskStatus,
+    sum_result_tokens,
+)
 from ask_llm.core.binary_splitter import create_markdown_splitter, locate_pieces
 from ask_llm.core.command_runner import compute_checkpoint_digest, run_with_checkpoint
 from ask_llm.core.text_splitter import TextChunk, join_chunks_position_aware
@@ -285,9 +291,7 @@ class NotebookTranslator:
 
         # Audit 2.8: totals reflect ALL attempts (what the user actually paid),
         # matching ExecutionReport — not just successful chunks.
-        with_meta = [r for r in results if r.metadata]
-        total_in = sum(r.metadata.input_tokens for r in with_meta if r.metadata)
-        total_out = sum(r.metadata.output_tokens for r in with_meta if r.metadata)
+        total_in, total_out = sum_result_tokens(results)
         logger.info(f"Translated notebook saved to: {output_path}")
         logger.info(f"Statistics: {successful} chunks translated, {failed} failed")
 

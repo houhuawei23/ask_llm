@@ -30,6 +30,11 @@ class ModelConfig(BaseModel):
     top_p: float | None = Field(default=None, ge=0.0, le=1.0)
     max_tokens: int | None = Field(default=None, gt=0)
 
+    @property
+    def model_key(self) -> str:
+        """``provider/model`` identity used to group, split and price results."""
+        return f"{self.provider}/{self.model}"
+
     def provider_overrides(self) -> dict[str, Any]:
         """Return the ProviderConfig field overrides this config implies.
 
@@ -158,6 +163,11 @@ class BatchResult(BaseModel):
     timestamp: datetime = Field(default_factory=datetime.now)
     retry_count: int = 0
 
+    @property
+    def model_key(self) -> str:
+        """``provider/model`` identity used to group and split results."""
+        return self.model_settings.model_key
+
     def project(self) -> dict[str, Any]:
         """Single projection of this result for exporters and reports (P4.7).
 
@@ -211,6 +221,26 @@ class BatchResult(BaseModel):
         }
 
 
+def sum_result_tokens(results: list[BatchResult]) -> tuple[int, int]:
+    """Total ``(input, output)`` tokens across all attempts with metadata (Audit 2.8).
+
+    Matches ExecutionReport semantics — what the user actually paid — not just
+    successful attempts.
+    """
+    total_in = sum(r.metadata.input_tokens for r in results if r.metadata)
+    total_out = sum(r.metadata.output_tokens for r in results if r.metadata)
+    return total_in, total_out
+
+
+def split_model_key(model_key: str) -> tuple[str, str]:
+    """Inverse of :attr:`ModelConfig.model_key` — ``(provider, model)``.
+
+    Tolerates keys without a ``/`` (e.g. the ``"unknown/model"`` placeholder).
+    """
+    provider, _, model = model_key.partition("/")
+    return provider, model
+
+
 class BatchStatistics(BaseModel):
     """Statistics for batch processing."""
 
@@ -232,8 +262,7 @@ class BatchStatistics(BaseModel):
         """
         grouped: dict[str, list[BatchResult]] = {}
         for result in results:
-            key = f"{result.model_settings.provider}/{result.model_settings.model}"
-            grouped.setdefault(key, []).append(result)
+            grouped.setdefault(result.model_key, []).append(result)
 
         statistics: dict[str, BatchStatistics] = {}
         for key, model_results in grouped.items():

@@ -407,7 +407,7 @@ class TaskExecutor:
 
         Returns a ``BatchResult`` (success or failure) without raising.
         """
-        model_key = f"{model_config.provider}/{model_config.model}"
+        model_key = model_config.model_key
         display_input_tokens = input_tokens if input_tokens is not None else 0
 
         result = BatchResult(

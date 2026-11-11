@@ -37,7 +37,7 @@ from ask_llm.services.translation_options import (
     TranslationJobResult,
     TranslationOptions,
     TranslationSessionResult,
-    failed_job_result,
+    report_file_failure,
 )
 from ask_llm.utils.console import console
 from ask_llm.utils.path_resolver import (
@@ -46,9 +46,7 @@ from ask_llm.utils.path_resolver import (
     resolve_translation_output_path,
     validate_output_targets,
 )
-from ask_llm.utils.pricing import format_cost_estimate
-
-PricingMap = dict[tuple[str, str], dict[str, float]]
+from ask_llm.utils.pricing import PricingMap, format_cost_estimate
 
 
 class TranslationService:
@@ -211,9 +209,7 @@ class TranslationService:
                         job, options, force=force, stream=stream, stream_api=stream_api
                     )
                 except Exception as e:
-                    console.print_error(f"Failed to translate {job.file_path}: {e}")
-                    logger.exception("Translation error")
-                    result = failed_job_result(job.file_path, None, str(e))
+                    result = report_file_failure(job.file_path, e)
                 self._accumulate(session_result, result)
             for file_path in notebook_files:
                 try:
@@ -229,9 +225,7 @@ class TranslationService:
                         stream_api=stream_api,
                     )
                 except Exception as e:
-                    console.print_error(f"Failed to translate {file_path}: {e}")
-                    logger.exception("Translation error")
-                    result = failed_job_result(file_path, None, str(e))
+                    result = report_file_failure(file_path, e)
                 self._accumulate(session_result, result)
         else:
             with ThreadPoolExecutor(max_workers=options.max_parallel_files) as executor:
@@ -268,9 +262,7 @@ class TranslationService:
                     try:
                         result = future.result()
                     except Exception as e:
-                        console.print_error(f"Failed to translate {file_path}: {e}")
-                        logger.exception("Translation error")
-                        result = failed_job_result(file_path, None, str(e))
+                        result = report_file_failure(file_path, e)
                     self._accumulate(session_result, result)
 
         self._print_session_total(session_result)

@@ -21,9 +21,7 @@ from ask_llm.services.translation_options import (
 from ask_llm.utils.console import console
 from ask_llm.utils.notebook_translator import NotebookAuthError, NotebookTranslator
 from ask_llm.utils.path_resolver import resolve_translation_output_path
-from ask_llm.utils.pricing import format_cost_estimate
-
-PricingMap = dict[tuple[str, str], dict[str, float]]
+from ask_llm.utils.pricing import PricingMap, format_cost_estimate
 
 
 class NotebookFileTranslator:

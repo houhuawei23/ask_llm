@@ -281,10 +281,7 @@ class BatchResultExporter:
         # Group results by model
         results_by_model: dict[str, list[BatchResult]] = {}
         for result in self.results:
-            model_key = f"{result.model_settings.provider}/{result.model_settings.model}"
-            if model_key not in results_by_model:
-                results_by_model[model_key] = []
-            results_by_model[model_key].append(result)
+            results_by_model.setdefault(result.model_key, []).append(result)
 
         # Results by model
         for model_key, model_results in results_by_model.items():
@@ -301,78 +298,43 @@ class BatchResultExporter:
 
             # Format results based on batch mode
             if self.batch_mode == "prompt-contents":
-                self._export_markdown_prompt_contents(lines, successful, failed)
+                self._export_markdown_tasks(lines, successful, failed, per_item_prompt=False)
             else:
-                self._export_markdown_prompt_content_pairs(lines, successful, failed)
+                self._export_markdown_tasks(lines, successful, failed, per_item_prompt=True)
 
         return "\n".join(lines)
 
-    def _export_markdown_prompt_contents(
-        self, lines: list[str], successful: list[BatchResult], failed: list[BatchResult]
+    def _export_markdown_tasks(
+        self,
+        lines: list[str],
+        successful: list[BatchResult],
+        failed: list[BatchResult],
+        *,
+        per_item_prompt: bool,
     ) -> None:
-        """Export prompt-contents format: one prompt + multiple content+answer pairs."""
-        if successful:
-            # Get the common prompt (should be the same for all)
-            common_prompt = successful[0].prompt if successful else ""
+        """Export the per-task markdown sections shared by both batch modes.
 
+        ``per_item_prompt=True`` (prompt-content-pairs) repeats each task's
+        prompt before its content; ``False`` (prompt-contents) prints the
+        common prompt once under ``### Prompt``.
+        """
+        heading_kind = "Prompt" if per_item_prompt else "Content"
+
+        if successful and not per_item_prompt:
+            # Get the common prompt (should be the same for all)
             lines.append("### Prompt")
             lines.append("")
-            lines.append(common_prompt)
+            lines.append(successful[0].prompt)
             lines.append("")
             lines.append("---")
             lines.append("")
 
-            # Content + Answer pairs
-            lines.append("### Results")
-            lines.append("")
-            for result in sorted(successful, key=lambda r: r.task_id):
-                lines.append(f"#### {result.task_id}. Content")
-                lines.append("")
-                lines.append(result.content)
-                lines.append("")
-                lines.append("**Answer:**")
-                lines.append("")
-                lines.extend(self._markdown_fence(result.response or ""))
-                lines.append("")
-                if result.metadata:
-                    lines.append(
-                        f"*Latency: {result.metadata.latency:.2f}s | "
-                        f"Tokens: {result.metadata.input_tokens} → {result.metadata.output_tokens}*"
-                    )
-                    lines.append("")
-                lines.append("---")
-                lines.append("")
-
-        # Failed results
-        if failed:
-            lines.append("### Failed Tasks")
-            lines.append("")
-            for result in sorted(failed, key=lambda r: r.task_id):
-                lines.append(f"#### {result.task_id}. Content")
-                lines.append("")
-                lines.append(result.content)
-                lines.append("")
-                lines.append(f"**Error:** {result.error}")
-                lines.append("")
-                lines.append("---")
-                lines.append("")
-
-    def _export_markdown_prompt_content_pairs(
-        self, lines: list[str], successful: list[BatchResult], failed: list[BatchResult]
-    ) -> None:
-        """Export prompt-content-pairs format: multiple prompt+content+answer pairs."""
+        # Content + Answer pairs
         if successful:
             lines.append("### Results")
             lines.append("")
             for result in sorted(successful, key=lambda r: r.task_id):
-                lines.append(f"#### {result.task_id}. Prompt")
-                lines.append("")
-                lines.append(result.prompt)
-                lines.append("")
-                lines.append("**Content:**")
-                lines.append("")
-                lines.append(result.content)
-                lines.append("")
+                self._markdown_task_block(lines, result, heading_kind, per_item_prompt)
                 lines.append("**Answer:**")
                 lines.append("")
                 lines.extend(self._markdown_fence(result.response or ""))
@@ -391,18 +353,25 @@ class BatchResultExporter:
             lines.append("### Failed Tasks")
             lines.append("")
             for result in sorted(failed, key=lambda r: r.task_id):
-                lines.append(f"#### {result.task_id}. Prompt")
-                lines.append("")
-                lines.append(result.prompt)
-                lines.append("")
-                lines.append("**Content:**")
-                lines.append("")
-                lines.append(result.content)
-                lines.append("")
+                self._markdown_task_block(lines, result, heading_kind, per_item_prompt)
                 lines.append(f"**Error:** {result.error}")
                 lines.append("")
                 lines.append("---")
                 lines.append("")
+
+    def _markdown_task_block(
+        self, lines: list[str], result: BatchResult, heading_kind: str, per_item_prompt: bool
+    ) -> None:
+        """Emit ``#### N. <kind>`` heading plus the prompt/content preamble."""
+        lines.append(f"#### {result.task_id}. {heading_kind}")
+        lines.append("")
+        if per_item_prompt:
+            lines.append(result.prompt)
+            lines.append("")
+            lines.append("**Content:**")
+            lines.append("")
+        lines.append(result.content)
+        lines.append("")
 
     def _prepare_data(self) -> dict[str, Any]:
         """

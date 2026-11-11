@@ -14,8 +14,50 @@ from ask_llm.core.concurrent import (
     BoundedRetryRunner,
     RunMetrics,
     exponential_backoff_seconds,
-    run_bounded_with_retries,
 )
+
+
+def run_bounded_with_retries(
+    tasks,
+    worker,
+    *,
+    max_workers,
+    max_retries,
+    retry_delay,
+    retry_delay_max,
+    is_failed,
+    error_message,
+    retry_count_from_result,
+    is_retryable_error=None,
+    is_throttled=None,
+    on_worker_exception=None,
+    on_retry_scheduled=None,
+    on_result=None,
+    order_key=lambda r: getattr(r, "task_id", 0),
+    make_interrupted_result=None,
+):
+    """Test-local convenience wrapper (the src-level one was removed as dead weight)."""
+    runner: BoundedRetryRunner = BoundedRetryRunner(
+        max_workers=max_workers,
+        max_retries=max_retries,
+        retry_delay=retry_delay,
+        retry_delay_max=retry_delay_max,
+    )
+    results, _ = runner.run_with_metrics(
+        tasks,
+        worker,
+        is_failed=is_failed,
+        error_message=error_message,
+        retry_count_from_result=retry_count_from_result,
+        is_retryable_error=is_retryable_error,
+        is_throttled=is_throttled,
+        on_worker_exception=on_worker_exception,
+        on_retry_scheduled=on_retry_scheduled,
+        on_result=on_result,
+        order_key=order_key,
+        make_interrupted_result=make_interrupted_result,
+    )
+    return results
 
 
 @dataclass
@@ -184,22 +226,22 @@ def test_runner_class_reusable():
     def worker(task: int, retry_count: int) -> _SimpleResult:
         return _SimpleResult(task_id=task, value=task, retry_count=retry_count)
 
-    results1 = runner.run(
+    results1 = runner.run_with_metrics(
         [1, 2],
         worker,
         is_failed=lambda r: False,
         error_message=lambda r: r.error,
         retry_count_from_result=lambda r: r.retry_count,
         order_key=lambda r: r.task_id,
-    )
-    results2 = runner.run(
+    )[0]
+    results2 = runner.run_with_metrics(
         [3, 4],
         worker,
         is_failed=lambda r: False,
         error_message=lambda r: r.error,
         retry_count_from_result=lambda r: r.retry_count,
         order_key=lambda r: r.task_id,
-    )
+    )[0]
     assert [r.value for r in results1] == [1, 2]
     assert [r.value for r in results2] == [3, 4]
 

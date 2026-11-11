@@ -8,8 +8,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from loguru import logger
+
 from ask_llm.core.batch_models import BatchResult
 from ask_llm.core.execution_report import ExecutionReport
+from ask_llm.utils.console import console
 
 
 @dataclass
@@ -74,6 +77,17 @@ def failed_job_result(
         error=error,
         results=results or [],
     )
+
+
+def report_file_failure(
+    file_path: str,
+    error: Exception,
+    output_path: str | None = None,
+) -> TranslationJobResult:
+    """Surface one file's translation failure and wrap it (shared except-body)."""
+    console.print_error(f"Failed to translate {file_path}: {error}")
+    logger.exception("Translation error")
+    return failed_job_result(file_path, output_path, str(error))
 
 
 @dataclass

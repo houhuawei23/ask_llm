@@ -18,7 +18,13 @@ from pathlib import Path
 from loguru import logger
 
 from ask_llm.config.manager import ConfigManager
-from ask_llm.core.batch_models import BatchResult, BatchTask, ModelConfig, TaskStatus
+from ask_llm.core.batch_models import (
+    BatchResult,
+    BatchTask,
+    ModelConfig,
+    TaskStatus,
+    sum_result_tokens,
+)
 from ask_llm.core.binary_splitter import create_markdown_splitter
 from ask_llm.core.command_runner import compute_checkpoint_digest, run_with_checkpoint
 from ask_llm.core.text_splitter import TextChunk, detect_file_type
@@ -27,16 +33,15 @@ from ask_llm.services.translation_options import (
     TranslationJobResult,
     TranslationOptions,
     failed_job_result,
+    report_file_failure,
 )
 from ask_llm.utils.chunk_balance import plain_text_chunks_by_tokens, rebalance_translation_chunks
 from ask_llm.utils.console import console
 from ask_llm.utils.file_handler import FileHandler
 from ask_llm.utils.path_resolver import resolve_translation_output_path
-from ask_llm.utils.pricing import format_cost_estimate
+from ask_llm.utils.pricing import PricingMap, format_cost_estimate
 from ask_llm.utils.token_counter import TokenCounter
 from ask_llm.utils.translation_exporter import TranslationExporter
-
-PricingMap = dict[tuple[str, str], dict[str, float]]
 
 
 @dataclass
@@ -227,9 +232,7 @@ class TextFileTranslator:
                 stream_api=stream_api,
             )
         except Exception as e:
-            console.print_error(f"Failed to translate {job.file_path}: {e}")
-            logger.exception("Translation error")
-            return failed_job_result(job.file_path, job.output_path, str(e))
+            return report_file_failure(job.file_path, e, job.output_path)
 
         if outcome.all_previously_completed:
             console.print_info("All chunks already translated according to checkpoint.")
@@ -303,9 +306,7 @@ class TextFileTranslator:
 
         # Audit 2.8: totals reflect ALL attempts (what the user actually paid,
         # matching ExecutionReport) — not just successful chunks.
-        with_meta = [r for r in results if r.metadata]
-        total_in = sum(r.metadata.input_tokens for r in with_meta if r.metadata)
-        total_out = sum(r.metadata.output_tokens for r in with_meta if r.metadata)
+        total_in, total_out = sum_result_tokens(results)
 
         if failed_count > 0:
             console.print_warning(f"{failed_count} chunk(s) failed to translate")
@@ -354,8 +355,7 @@ class TextFileTranslator:
                         "retry only the failures."
                     )
 
-            total_in = sum(r.metadata.input_tokens for r in results if r.metadata)
-            total_out = sum(r.metadata.output_tokens for r in results if r.metadata)
+            # total_in/total_out were already computed above (Audit 2.8, all attempts)
             console.print(
                 format_cost_estimate(
                     self.provider,

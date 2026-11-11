@@ -17,7 +17,13 @@ from typing import Any
 from ask_llm.config.manager import ConfigManager
 from ask_llm.config.unified_config import BatchConfig as UnifiedBatchConfig
 from ask_llm.config.unified_config import UnifiedConfig
-from ask_llm.core.batch_models import BatchResult, BatchStatistics, BatchTask, ModelConfig
+from ask_llm.core.batch_models import (
+    BatchResult,
+    BatchStatistics,
+    BatchTask,
+    ModelConfig,
+    split_model_key,
+)
 from ask_llm.core.command_runner import compute_checkpoint_digest, run_with_checkpoint
 from ask_llm.core.execution_report import (
     ExecutionReport,
@@ -30,9 +36,7 @@ from ask_llm.utils.batch_loader import BatchConfigLoader
 from ask_llm.utils.console import console
 from ask_llm.utils.interactive_config import InteractiveConfigHelper
 from ask_llm.utils.preflight import check_provider_pair
-from ask_llm.utils.pricing import format_cost_estimate
-
-PricingMap = dict[tuple[str, str], dict[str, float]]
+from ask_llm.utils.pricing import PricingMap, format_cost_estimate
 
 
 @dataclass
@@ -80,7 +84,7 @@ def _validate_models(
 
     def _check(index: int, model_config: ModelConfig) -> tuple[int, str, bool, str]:
         """Run the checks for one model; returns (index, key, ok, note)."""
-        model_key = f"{model_config.provider}/{model_config.model}"
+        model_key = model_config.model_key
         outcome = check_provider_pair(
             config_manager,
             model_config.provider,
@@ -322,8 +326,7 @@ class BatchService:
         """Group results by provider/model key."""
         grouped: dict[str, list[BatchResult]] = {}
         for result in self.run_result.all_results:
-            model_key = f"{result.model_settings.provider}/{result.model_settings.model}"
-            grouped.setdefault(model_key, []).append(result)
+            grouped.setdefault(result.model_key, []).append(result)
         return grouped
 
     def _combined_results(self) -> list[BatchResult]:
@@ -348,8 +351,7 @@ class BatchService:
                 console.print(
                     f"  Total Tokens: {statistics.total_input_tokens + statistics.total_output_tokens:,}"
                 )
-                parts = model_key.split("/", 1)
-                prov, mod = parts[0], parts[1] if len(parts) > 1 else ""
+                prov, mod = split_model_key(model_key)
                 console.print(
                     format_cost_estimate(
                         prov,

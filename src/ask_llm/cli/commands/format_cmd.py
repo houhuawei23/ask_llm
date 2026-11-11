@@ -10,6 +10,7 @@ import typer
 from ask_llm.cli.common import paid_command_prelude
 from ask_llm.cli.errors import cli_errors
 from ask_llm.config.cli_session import preflight_or_exit
+from ask_llm.config.loader import LoadResult
 from ask_llm.core.constants import MAX_CONCURRENCY
 from ask_llm.core.processor import RequestProcessor
 from ask_llm.services.format_service import (
@@ -36,6 +37,15 @@ def _validate_batch_output(output: str | None, file_count: int, inplace: bool) -
         validate_multi_input_output(output, file_count, inplace=inplace)
     except OutputTargetError as e:
         raise typer.BadParameter(str(e)) from e
+
+
+def _resolve_format_prompt(
+    format_type: str, prompt_file: str | None, load_result: LoadResult
+) -> str | None:
+    """Explicit ``--prompt`` wins, else the per-type default from config."""
+    if format_type == "title":
+        return prompt_file or load_result.unified_config.format_heading.default_prompt_file
+    return prompt_file or load_result.unified_config.format_body.default_prompt_file
 
 
 def format_cmd(
@@ -277,13 +287,11 @@ def format_cmd(
             if not resolved_paths:
                 console.print_error("未找到可格式化的 Markdown 文件")
                 raise typer.Exit(1)
+            fh_config = load_result.unified_config.format_heading
+            _prompt_resolved = _resolve_format_prompt(type_lower, prompt_file, load_result)
             if type_lower == "title":
-                fh_config = load_result.unified_config.format_heading
-                _prompt_resolved = prompt_file or fh_config.default_prompt_file
                 _batch_size = heading_batch_size or fh_config.batch_size
             else:
-                fb_config = load_result.unified_config.format_body
-                _prompt_resolved = prompt_file or fb_config.default_prompt_file
                 _batch_size = heading_batch_size or 160
             dry_report = estimate_format_run(
                 [str(p) for p in resolved_paths],
@@ -331,12 +339,7 @@ def format_cmd(
                     f"--resume ignores positional file argument(s): {', '.join(map(str, files))}. "
                     "The source file comes from the checkpoint."
                 )
-            if type_lower == "title":
-                fh_config = load_result.unified_config.format_heading
-                prompt_resolved = prompt_file or fh_config.default_prompt_file
-            else:
-                fb_config = load_result.unified_config.format_body
-                prompt_resolved = prompt_file or fb_config.default_prompt_file
+            prompt_resolved = _resolve_format_prompt(type_lower, prompt_file, load_result)
             outcome = format_service.resume_from_checkpoint(
                 resume,
                 output=output,
@@ -358,12 +361,7 @@ def format_cmd(
 
         _validate_batch_output(output, len(resolved_files), inplace)
 
-        if type_lower == "title":
-            fh_config = load_result.unified_config.format_heading
-            prompt_resolved = prompt_file or fh_config.default_prompt_file
-        else:
-            fb_config = load_result.unified_config.format_body
-            prompt_resolved = prompt_file or fb_config.default_prompt_file
+        prompt_resolved = _resolve_format_prompt(type_lower, prompt_file, load_result)
 
         file_workers = workers if workers is not None else _default_file_workers()
 

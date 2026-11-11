@@ -11,6 +11,7 @@ from loguru import logger
 
 from ask_llm.cli.common import bootstrap_command
 from ask_llm.cli.errors import cli_errors
+from ask_llm.cli.options import ConfigOpt, PricingOpt, ReportOpt, RetriesOpt, SkipKeyOpt
 from ask_llm.core.constants import MAX_CONCURRENCY
 from ask_llm.services.batch_service import BatchService, run_batch_from_config
 from ask_llm.utils.console import console
@@ -48,24 +49,8 @@ def batch(
             max=MAX_CONCURRENCY,
         ),
     ] = None,
-    retries: Annotated[
-        int | None,
-        typer.Option(
-            "--retries",
-            "-r",
-            help="Maximum number of retries (from default_config.yml if not set)",
-            min=0,
-            max=10,
-        ),
-    ] = None,
-    config_path: Annotated[
-        str | None,
-        typer.Option(
-            "--config",
-            "-c",
-            help="Configuration file path",
-        ),
-    ] = None,
+    retries: RetriesOpt = None,
+    config_path: ConfigOpt = None,
     separate_files: Annotated[
         bool,
         typer.Option(
@@ -96,14 +81,7 @@ def batch(
             "(requires models in the batch YAML; skips connection tests)",
         ),
     ] = False,
-    providers_pricing: Annotated[
-        str | None,
-        typer.Option(
-            "--providers-pricing",
-            help="Path to providers.yml (pricing_per_million_tokens). "
-            "Default search: ASK_LLM_PROVIDERS_YML, package root, ~/.config/ask_llm/providers.yml",
-        ),
-    ] = None,
+    providers_pricing: PricingOpt = None,
     skip_validation: Annotated[
         bool,
         typer.Option(
@@ -118,13 +96,7 @@ def batch(
             help="Enable verbose output with detailed API call information",
         ),
     ] = False,
-    skip_api_key_check: Annotated[
-        bool,
-        typer.Option(
-            "--skip-api-key-check",
-            help="Skip API key presence check (not recommended)",
-        ),
-    ] = False,
+    skip_api_key_check: SkipKeyOpt = False,
     resume: Annotated[
         str | None,
         typer.Option(
@@ -133,13 +105,7 @@ def batch(
             help="Resume from a checkpoint file (auto-generated if omitted)",
         ),
     ] = None,
-    report: Annotated[
-        str | None,
-        typer.Option(
-            "--report",
-            help="Export a structured execution report (JSON) to the given path",
-        ),
-    ] = None,
+    report: ReportOpt = None,
 ) -> None:
     """
     Process batch tasks from YAML configuration file.

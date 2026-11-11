@@ -20,6 +20,7 @@ from ask_llm.core.batch_models import (
     BatchTask,
     ModelConfig,
     TaskStatus,
+    split_model_key,
 )
 from ask_llm.core.binary_splitter import TokenBudget
 from ask_llm.core.command_runner import run_global_batch_tasks
@@ -50,10 +51,8 @@ from ask_llm.utils.model_limits import (
     load_providers_model_limits,
     resolve_paper_max_tokens,
 )
-from ask_llm.utils.pricing import format_cost_estimate
+from ask_llm.utils.pricing import PricingMap, format_cost_estimate
 from ask_llm.utils.token_counter import TokenCounter
-
-PricingMap = dict[tuple[str, str], dict[str, float]]
 
 
 @dataclass
@@ -690,8 +689,7 @@ class PaperService:
             console.print("[bold]Paper explain — usage by model[/bold]")
         for model_key in sorted(statistics.keys()):
             st = statistics[model_key]
-            parts = model_key.split("/", 1)
-            prov, mod = parts[0], parts[1] if len(parts) > 1 else ""
+            prov, mod = split_model_key(model_key)
             if len(statistics) > 1:
                 console.print(f"[bold]{model_key}[/bold]")
             console.print(

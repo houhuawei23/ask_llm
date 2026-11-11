@@ -9,6 +9,7 @@ import typer
 
 from ask_llm.cli.common import paid_command_prelude
 from ask_llm.cli.errors import cli_errors
+from ask_llm.cli.options import ConfigOpt, ModelOpt, ProviderOpt, SkipKeyOpt, TempOpt
 from ask_llm.core.models import RequestMetadata
 from ask_llm.core.processor import RequestProcessor
 from ask_llm.core.protocols import ReasoningChunk
@@ -49,40 +50,10 @@ def ask(
             help="Prompt template file or text (use {content} placeholder)",
         ),
     ] = None,
-    provider: Annotated[
-        str | None,
-        typer.Option(
-            "--provider",
-            "-a",
-            help="API provider to use",
-        ),
-    ] = None,
-    model: Annotated[
-        str | None,
-        typer.Option(
-            "--model",
-            "-m",
-            help="Model name to use",
-        ),
-    ] = None,
-    temperature: Annotated[
-        float | None,
-        typer.Option(
-            "--temperature",
-            "-t",
-            help="Sampling temperature (0.0-2.0)",
-            min=0.0,
-            max=2.0,
-        ),
-    ] = None,
-    config_path: Annotated[
-        str | None,
-        typer.Option(
-            "--config",
-            "-c",
-            help="Configuration file path",
-        ),
-    ] = None,
+    provider: ProviderOpt = None,
+    model: ModelOpt = None,
+    temperature: TempOpt = None,
+    config_path: ConfigOpt = None,
     force: Annotated[
         bool,
         typer.Option(
@@ -105,13 +76,7 @@ def ask(
             help="Stream response to console (default: general.stream_default)",
         ),
     ] = None,
-    skip_api_key_check: Annotated[
-        bool,
-        typer.Option(
-            "--skip-api-key-check",
-            help="Skip API key presence check (not recommended)",
-        ),
-    ] = False,
+    skip_api_key_check: SkipKeyOpt = False,
     system: Annotated[
         str | None,
         typer.Option(

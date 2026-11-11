@@ -10,6 +10,15 @@ from loguru import logger
 
 from ask_llm.cli.common import paid_command_prelude
 from ask_llm.cli.errors import cli_errors
+from ask_llm.cli.options import (
+    ModelOpt,
+    PreflightOpt,
+    PricingOpt,
+    ProviderOpt,
+    ReportOpt,
+    RetriesOpt,
+    SkipKeyOpt,
+)
 from ask_llm.config.cli_session import preflight_or_exit
 from ask_llm.core.constants import MAX_CONCURRENCY
 from ask_llm.services.translation_service import (
@@ -78,32 +87,9 @@ def trans(
             max=MAX_CONCURRENCY,
         ),
     ] = None,
-    retries: Annotated[
-        int | None,
-        typer.Option(
-            "--retries",
-            "-r",
-            help="Maximum number of retries (from default_config.yml if not set)",
-            min=0,
-            max=10,
-        ),
-    ] = None,
-    provider: Annotated[
-        str | None,
-        typer.Option(
-            "--provider",
-            "-a",
-            help="API provider to use",
-        ),
-    ] = None,
-    model: Annotated[
-        str | None,
-        typer.Option(
-            "--model",
-            "-m",
-            help="Model name to use",
-        ),
-    ] = None,
+    retries: RetriesOpt = None,
+    provider: ProviderOpt = None,
+    model: ModelOpt = None,
     force: Annotated[
         bool,
         typer.Option(
@@ -141,14 +127,7 @@ def trans(
             help="Path to prompt template file (supports @ prefix for project-relative paths, e.g., @prompts/tech-paper-trans.md)",
         ),
     ] = None,
-    providers_pricing: Annotated[
-        str | None,
-        typer.Option(
-            "--providers-pricing",
-            help="Path to providers.yml (pricing_per_million_tokens). "
-            "Default search: ASK_LLM_PROVIDERS_YML, package root, ~/.config/ask_llm/providers.yml",
-        ),
-    ] = None,
+    providers_pricing: PricingOpt = None,
     no_balance_chunks: Annotated[
         bool,
         typer.Option(
@@ -178,13 +157,7 @@ def trans(
             help="Keep the original text next to each translated chunk (E4/2.25; default: config)",
         ),
     ] = None,
-    skip_api_key_check: Annotated[
-        bool,
-        typer.Option(
-            "--skip-api-key-check",
-            help="Skip API key presence check (not recommended)",
-        ),
-    ] = False,
+    skip_api_key_check: SkipKeyOpt = False,
     glossary: Annotated[
         str | None,
         typer.Option(
@@ -221,20 +194,8 @@ def trans(
             help="Estimate chunks, tokens and cost without any API call",
         ),
     ] = False,
-    no_preflight: Annotated[
-        bool,
-        typer.Option(
-            "--no-preflight",
-            help="Skip the pre-run API health check (also general.preflight_check)",
-        ),
-    ] = False,
-    report: Annotated[
-        str | None,
-        typer.Option(
-            "--report",
-            help="Export a structured execution report (JSON) to the given path",
-        ),
-    ] = None,
+    no_preflight: PreflightOpt = False,
+    report: ReportOpt = None,
 ) -> None:
     """
     Translate text files using LLM API.

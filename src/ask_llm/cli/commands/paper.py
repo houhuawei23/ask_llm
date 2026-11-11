@@ -9,6 +9,16 @@ import typer
 
 from ask_llm.cli.common import paid_command_prelude
 from ask_llm.cli.errors import cli_errors
+from ask_llm.cli.options import (
+    ConfigOpt,
+    ModelOpt,
+    PreflightOpt,
+    PricingOpt,
+    ProviderOpt,
+    ReportOpt,
+    SkipKeyOpt,
+    TempOpt,
+)
 from ask_llm.config.cli_session import preflight_or_exit
 from ask_llm.config.unified_config import PaperConfig
 from ask_llm.core.constants import MAX_CONCURRENCY
@@ -42,22 +52,10 @@ def paper(
             "abstract:tpl-stem, combo:abstract_intro:tpl-stem, ...",
         ),
     ] = None,
-    provider: Annotated[
-        str | None,
-        typer.Option("--provider", "-a", help="API provider"),
-    ] = None,
-    model: Annotated[
-        str | None,
-        typer.Option("--model", "-m", help="Model name"),
-    ] = None,
-    temperature: Annotated[
-        float | None,
-        typer.Option("--temperature", "-t", help="Sampling temperature", min=0.0, max=2.0),
-    ] = None,
-    config_path: Annotated[
-        str | None,
-        typer.Option("--config", "-c", help="Configuration file path"),
-    ] = None,
+    provider: ProviderOpt = None,
+    model: ModelOpt = None,
+    temperature: TempOpt = None,
+    config_path: ConfigOpt = None,
     force: Annotated[
         bool,
         typer.Option("--force", "-f", help="Overwrite existing explain/*.md files"),
@@ -66,18 +64,8 @@ def paper(
         bool,
         typer.Option("--metadata", help="Include token/latency metadata in each output file"),
     ] = False,
-    skip_api_key_check: Annotated[
-        bool,
-        typer.Option("--skip-api-key-check", help="Skip API key check"),
-    ] = False,
-    providers_pricing: Annotated[
-        str | None,
-        typer.Option(
-            "--providers-pricing",
-            help="Path to providers.yml (pricing_per_million_tokens). "
-            "Default search: ASK_LLM_PROVIDERS_YML, ./providers.yml, package root, ~/.config/ask_llm/providers.yml",
-        ),
-    ] = None,
+    skip_api_key_check: SkipKeyOpt = False,
+    providers_pricing: PricingOpt = None,
     concurrency: Annotated[
         int | None,
         typer.Option(
@@ -117,20 +105,8 @@ def paper(
             help="Path to paper-explain-pipeline.yml (overrides paper.pipeline_config in config)",
         ),
     ] = None,
-    no_preflight: Annotated[
-        bool,
-        typer.Option(
-            "--no-preflight",
-            help="Skip the pre-run API health check (also general.preflight_check)",
-        ),
-    ] = False,
-    report: Annotated[
-        str | None,
-        typer.Option(
-            "--report",
-            help="Export a structured execution report (JSON) to the given path",
-        ),
-    ] = None,
+    no_preflight: PreflightOpt = False,
+    report: ReportOpt = None,
 ) -> None:
     """
     Explain a paper: split Markdown by headings (or load arxiv2md-beta dir), call LLM per section,

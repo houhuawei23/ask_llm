@@ -139,7 +139,7 @@ def paid_command_prelude(
     *,
     provider: str | None,
     model: str | None,
-    temperature: float | None | Callable[[LoadResult], float | None],
+    temperature: float | Callable[[LoadResult], float | None] | None,
     pricing_path: str | Path | None = None,
     skip_api_key_check: bool = False,
 ) -> CommandPrelude:

@@ -8,6 +8,9 @@ from loguru import logger
 
 from ask_llm.config.providers_catalog import load_first_providers_yml
 
+# provider/model -> pricing fields, the shared shape for cost estimation
+PricingMap = dict[tuple[str, str], dict[str, float]]
+
 
 def load_providers_pricing(
     explicit_path: str | Path | None = None,

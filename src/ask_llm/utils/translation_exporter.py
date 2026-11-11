@@ -99,6 +99,33 @@ class TranslationExporter:
             return separator.join(parts)
         return joined
 
+    def _chunk_texts(self, *, markdown_original: bool) -> list[str]:
+        """Per-chunk export text shared by the text and markdown exporters.
+
+        Failed chunks fall back to the original text. ``markdown_original``
+        selects the HTML-comment original wrapper (Markdown) over the
+        ``---`` separator form (plain text).
+        """
+        content_parts = []
+        for chunk in sorted(self.chunks, key=lambda c: c.chunk_id):
+            result = self.result_map.get(chunk.chunk_id)
+            if result and result.response:
+                translated_text = unwrap_translation_payload(result.response).strip()
+                if self.include_original:
+                    if markdown_original:
+                        content_parts.append(
+                            f"{translated_text}\n\n<!-- Original:\n{chunk.content}\n-->"
+                        )
+                    else:
+                        content_parts.append(f"{chunk.content}\n---\n{translated_text}\n")
+                else:
+                    content_parts.append(translated_text)
+            else:
+                # If translation failed, include original text
+                logger.warning(f"Translation failed for chunk {chunk.chunk_id}, using original")
+                content_parts.append(chunk.content)
+        return content_parts
+
     def _export_text(self, output_path: str) -> str:
         """
         Export as plain text.
@@ -109,24 +136,8 @@ class TranslationExporter:
         Returns:
             Path to exported file
         """
-        # Sort chunks by chunk_id to maintain order
         sorted_chunks = sorted(self.chunks, key=lambda c: c.chunk_id)
-        content_parts = []
-
-        for chunk in sorted_chunks:
-            result = self.result_map.get(chunk.chunk_id)
-            if result and result.response:
-                translated_text = unwrap_translation_payload(result.response).strip()
-                if self.include_original:
-                    content_parts.append(f"{chunk.content}\n---\n{translated_text}\n")
-                else:
-                    content_parts.append(translated_text)
-            else:
-                # If translation failed, include original text
-                logger.warning(f"Translation failed for chunk {chunk.chunk_id}, using original")
-                content_parts.append(chunk.content)
-
-        content = self._assemble(sorted_chunks, content_parts)
+        content = self._assemble(sorted_chunks, self._chunk_texts(markdown_original=False))
 
         # Write atomically (M13/2.25): a crash mid-export must not leave a
         # truncated translation behind.
@@ -144,25 +155,8 @@ class TranslationExporter:
         Returns:
             Path to exported file
         """
-        # Sort chunks by chunk_id to maintain order
         sorted_chunks = sorted(self.chunks, key=lambda c: c.chunk_id)
-        content_parts = []
-
-        for chunk in sorted_chunks:
-            result = self.result_map.get(chunk.chunk_id)
-            if result and result.response:
-                translated_text = unwrap_translation_payload(result.response).strip()
-
-                content_parts.append(translated_text)
-
-                if self.include_original:
-                    content_parts.append(f"\n\n<!-- Original:\n{chunk.content}\n-->")
-            else:
-                # If translation failed, include original text
-                logger.warning(f"Translation failed for chunk {chunk.chunk_id}, using original")
-                content_parts.append(chunk.content)
-
-        content = self._assemble(sorted_chunks, content_parts)
+        content = self._assemble(sorted_chunks, self._chunk_texts(markdown_original=True))
 
         # Write atomically (M13/2.25): a crash mid-export must not leave a
         # truncated translation behind.
