@@ -5,7 +5,7 @@ from __future__ import annotations
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
-from ask_llm.batch.models import BatchTask, ModelConfig, TaskStatus
+from ask_llm.engine.task_models import BatchTask, ModelConfig, TaskStatus
 from ask_llm.engine.task_executor import TaskExecutor
 from ask_llm.engine.error_keywords import ErrorCategory
 

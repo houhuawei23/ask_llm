@@ -11,7 +11,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from ask_llm.config.manager import ConfigManager
-from ask_llm.batch.models import ModelConfig
+from ask_llm.engine.task_models import ModelConfig
 from ask_llm.translation.translator import Translator
 from ask_llm.translation.notebook_cells import NotebookAuthError, NotebookTranslator
 from ask_llm.translation.options import (

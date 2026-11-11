@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from unittest.mock import MagicMock, patch
 
-from ask_llm.batch.models import ModelConfig
+from ask_llm.engine.task_models import ModelConfig
 from ask_llm.core.protocols import ReasoningChunk
 from ask_llm.engine.stream_collector import stream_and_collect
 

@@ -7,7 +7,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from ask_llm.batch.models import BatchResult, BatchTask, ModelConfig, TaskStatus
+from ask_llm.engine.task_models import BatchResult, BatchTask, ModelConfig, TaskStatus
 from ask_llm.batch.processor import GlobalBatchProcessor
 from ask_llm.config.models import ProviderConfig
 from ask_llm.engine.provider_manager import build_provider_cache

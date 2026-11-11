@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 
 from loguru import logger
 
-from ask_llm.batch.models import BatchResult
+from ask_llm.engine.task_models import BatchResult
 from ask_llm.batch.execution_report import ExecutionReport
 from ask_llm.utils.console import console
 

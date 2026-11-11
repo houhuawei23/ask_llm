@@ -5,9 +5,9 @@ from __future__ import annotations
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
-from ask_llm.batch.models import BatchResult, BatchTask, ModelConfig
+from ask_llm.engine.task_models import BatchResult, BatchTask, ModelConfig
 from ask_llm.batch.checkpoint import BatchCheckpoint
-from ask_llm.batch.models import TaskStatus
+from ask_llm.engine.task_models import TaskStatus
 from ask_llm.batch.service import run_batch_from_config
 
 

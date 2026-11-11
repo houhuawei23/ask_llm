@@ -25,7 +25,7 @@ from loguru import logger
 
 from ask_llm.config.manager import ConfigManager
 from ask_llm.batch.checkpoint import BatchCheckpoint
-from ask_llm.batch.models import BatchResult, BatchTask, TaskStatus
+from ask_llm.engine.task_models import BatchResult, BatchTask, TaskStatus
 from ask_llm.batch.processor import GlobalBatchProcessor, rate_limit_config_from
 from ask_llm.utils.api_key_gate import ensure_resolved_provider_keys
 

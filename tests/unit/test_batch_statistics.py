@@ -7,7 +7,7 @@ counts, latency and token aggregation.
 
 from __future__ import annotations
 
-from ask_llm.batch.models import BatchResult, BatchStatistics, ModelConfig, TaskStatus
+from ask_llm.engine.task_models import BatchResult, BatchStatistics, ModelConfig, TaskStatus
 from ask_llm.core.models import RequestMetadata
 
 

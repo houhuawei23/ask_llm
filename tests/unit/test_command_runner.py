@@ -6,7 +6,7 @@ import pytest
 
 from ask_llm.config.manager import ConfigManager
 from ask_llm.batch.checkpoint import BatchCheckpoint
-from ask_llm.batch.models import BatchResult, BatchTask, ModelConfig, TaskStatus
+from ask_llm.engine.task_models import BatchResult, BatchTask, ModelConfig, TaskStatus
 from ask_llm.batch.command_runner import compute_checkpoint_digest, run_with_checkpoint
 
 

@@ -9,7 +9,7 @@ import pytest
 
 from ask_llm.config.unified_config import UnifiedConfig
 
-from ask_llm.batch.models import BatchTask, ModelConfig
+from ask_llm.engine.task_models import BatchTask, ModelConfig
 from ask_llm.config.models import ProviderConfig
 from ask_llm.core.text_splitter import TextChunk
 from ask_llm.translation.service import TranslationOptions, TranslationService
@@ -193,7 +193,7 @@ class TestPartialChunkFailure:
         )
 
     def _results(self):
-        from ask_llm.batch.models import BatchResult, ModelConfig, TaskStatus
+        from ask_llm.engine.task_models import BatchResult, ModelConfig, TaskStatus
         from ask_llm.core.models import RequestMetadata
 
         mc = ModelConfig(provider="openai", model="gpt-4")
@@ -241,7 +241,7 @@ class TestPartialChunkFailure:
         assert "1 chunk" in (result.error or "")
 
     def test_all_success_is_clean(self, tmp_path: Path):
-        from ask_llm.batch.models import BatchResult, ModelConfig, TaskStatus
+        from ask_llm.engine.task_models import BatchResult, ModelConfig, TaskStatus
         from ask_llm.core.models import RequestMetadata
 
         translator = self._make_translator()

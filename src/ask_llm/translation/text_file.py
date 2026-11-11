@@ -18,7 +18,7 @@ from pathlib import Path
 from loguru import logger
 
 from ask_llm.config.manager import ConfigManager
-from ask_llm.batch.models import (
+from ask_llm.engine.task_models import (
     BatchResult,
     BatchTask,
     ModelConfig,

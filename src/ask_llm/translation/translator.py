@@ -6,7 +6,7 @@ from typing import ClassVar
 
 from loguru import logger
 
-from ask_llm.batch.models import BatchTask, ModelConfig
+from ask_llm.engine.task_models import BatchTask, ModelConfig
 from ask_llm.core.text_splitter import TextChunk
 from ask_llm.utils.prompt_resolver import load_prompt_template
 from ask_llm.utils.token_counter import TokenCounter

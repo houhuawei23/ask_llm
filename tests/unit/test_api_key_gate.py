@@ -6,7 +6,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from ask_llm.batch.models import BatchTask, ModelConfig
+from ask_llm.engine.task_models import BatchTask, ModelConfig
 from ask_llm.batch.command_runner import run_global_batch_tasks
 from ask_llm.utils.api_key_gate import (
     UnresolvedAPIKeyError,

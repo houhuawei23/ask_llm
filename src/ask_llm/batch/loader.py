@@ -6,7 +6,7 @@ from typing import Any
 import yaml
 from loguru import logger
 
-from ask_llm.batch.models import BatchTask, ModelConfig
+from ask_llm.engine.task_models import BatchTask, ModelConfig
 from ask_llm.utils.file_handler import FileHandler
 
 

@@ -9,7 +9,7 @@ from ask_llm.translation.path_resolver import is_directory_output, resolve_trans
 from ask_llm.config.context import set_config
 from ask_llm.config.loader import ConfigLoader
 from ask_llm.config.manager import ConfigManager
-from ask_llm.batch.models import BatchResult, BatchTask, ModelConfig, TaskStatus
+from ask_llm.engine.task_models import BatchResult, BatchTask, ModelConfig, TaskStatus
 from ask_llm.core.models import RequestMetadata
 from ask_llm.core.binary_splitter import create_markdown_splitter
 from ask_llm.utils.token_counter import TokenCounter

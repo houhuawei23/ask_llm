@@ -2,7 +2,7 @@
 
 import pytest
 
-from ask_llm.batch.models import ModelConfig
+from ask_llm.engine.task_models import ModelConfig
 from ask_llm.core.text_splitter import TextChunk
 from ask_llm.translation.translator import Translator, TranslationStyle
 from ask_llm.utils.token_counter import TokenCounter

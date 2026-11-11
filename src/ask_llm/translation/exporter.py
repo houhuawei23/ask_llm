@@ -8,7 +8,7 @@ from typing import Any
 
 from loguru import logger
 
-from ask_llm.batch.models import BatchResult, TaskStatus
+from ask_llm.engine.task_models import BatchResult, TaskStatus
 from ask_llm.core.checkpoint import atomic_write_stream, atomic_write_text
 from ask_llm.translation.response_parser import unwrap_translation_payload
 from ask_llm.core.text_splitter import TextChunk, join_chunks_position_aware

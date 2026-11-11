@@ -7,7 +7,7 @@ import nbformat
 from loguru import logger
 from nbformat import NotebookNode
 
-from ask_llm.batch.models import (
+from ask_llm.engine.task_models import (
     BatchResult,
     BatchTask,
     ModelConfig,

@@ -8,8 +8,8 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from ask_llm.config.unified_config import UnifiedConfig
-from ask_llm.batch.models import BatchResult, BatchTask, ModelConfig, TaskStatus
-from ask_llm.batch.models import BatchStatistics
+from ask_llm.engine.task_models import BatchResult, BatchTask, ModelConfig, TaskStatus
+from ask_llm.engine.task_models import BatchStatistics
 from ask_llm.batch.service import BatchExportResult, BatchRunResult, BatchService
 
 

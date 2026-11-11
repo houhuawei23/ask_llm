@@ -7,7 +7,7 @@ from unittest.mock import patch
 import pytest
 
 from ask_llm.config.manager import ConfigManager
-from ask_llm.batch.models import ModelConfig
+from ask_llm.engine.task_models import ModelConfig
 from ask_llm.config.unified_config import UnifiedConfig
 from ask_llm.config.models import ProviderConfig
 from ask_llm.utils.preflight import (
