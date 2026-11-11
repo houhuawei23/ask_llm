@@ -1,7 +1,6 @@
 """Translation result exporter.
 
-Payload unwrapping lives in ``ask_llm.core.response_parser`` (P4.7);
-`_unwrap_translation_payload` remains as a thin static shim.
+Payload unwrapping lives in ``ask_llm.core.response_parser`` (P4.7).
 """
 
 import json

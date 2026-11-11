@@ -5,7 +5,7 @@ streaming collection (via :func:`stream_and_collect`), request metadata
 construction, progress updates, and the auth-error log de-duplication.
 
 Extracted from ``GlobalBatchProcessor`` (ARCHITECTURE_REVIEW.md §7.2 / P1.3) so
-execution is separable from scheduling and fallback orchestration. The two
+execution is separable from scheduling and retry orchestration. The two
 module-level helpers moved with it because they are consumed only here
 (``_update_global_task_progress_failed``) or by both here and the provider cache
 (``paper_request_timeout_seconds``); keeping them in this module avoids a
@@ -79,7 +79,7 @@ def _update_global_task_progress_failed(
     backoff window the old label made a healthy retry loop look like the run
     had died. The predicate MUST mirror the runner's actual gate (keyword
     match on the message, not the error category): a billing/model-error
-    failure is non-terminal for fallback yet never retried, and promising a
+    failure is retryable in category yet never retried, and promising a
     retry the runner will not make is the exact misleading-label bug this
     helper exists to prevent.
     """

@@ -16,9 +16,7 @@ from ask_llm.core.batch_models import AttemptRecord, BatchResult, TaskStatus
 from ask_llm.core.error_keywords import ErrorCategory
 from ask_llm.utils.console import console
 
-# Re-export for backward compatibility (callers imported AttemptRecord from here).
 __all__ = [
-    "AttemptRecord",
     "ExecutionReport",
     "FailureSummary",
     "TaskRecord",

@@ -191,7 +191,8 @@ def diagnose(
                 console.print()
                 console.print_warning(
                     f"{terminal_count} task(s) failed with terminal error categories "
-                    "(authentication, content-filter, validation). Fallback did not help these."
+                    "(authentication, content-filter, validation). Retrying will not "
+                    "help these; fix the underlying configuration or input instead."
                 )
 
         # Failed task details

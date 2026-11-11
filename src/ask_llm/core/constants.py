@@ -38,9 +38,6 @@ DEFAULT_MIN_OUTPUT_TOKENS = 100
 # Progress bar update throttle (seconds) to prevent UI flickering
 PROGRESS_UPDATE_INTERVAL = 0.1
 
-# Token counting cache size (LRU cache for performance)
-TOKEN_COUNT_CACHE_SIZE = 1024
-
 # Safety margin applied to token budgets for providers whose real BPE differs
 # from the cl100k_base approximation (DeepSeek, Qwen). cl100k_base undercounts
 # CJK text, so a chunk that "fits" by cl100k count can overflow the provider's

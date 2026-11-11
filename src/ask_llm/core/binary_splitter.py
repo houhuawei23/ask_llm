@@ -84,9 +84,8 @@ def create_markdown_splitter(
 ) -> BinarySplitter:
     """Build the standard markdown splitter with a token budget.
 
-    Factory for the former ``MarkdownTokenSplitter`` shim: one place that
-    documents the budget semantics (max per chunk minus prompt-template
-    overhead) for translation/format callers.
+    One place that documents the budget semantics (max per chunk minus
+    prompt-template overhead) for translation/format callers.
     """
     return BinarySplitter(
         TokenBudget(

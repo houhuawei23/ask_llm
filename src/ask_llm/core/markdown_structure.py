@@ -8,8 +8,8 @@ levels — so protection rules live in exactly one place:
 - Headings inside YAML frontmatter are never real headings.
 - An unclosed fence extends to end-of-text (fail-safe: protect, don't split).
 
-Consumers: ``HeadingExtractor``, ``MarkdownTokenSplitter`` (and later the
-``chunk_balance`` rebalance path via the BinarySplitter stage).
+Consumers: ``HeadingExtractor``, and the ``chunk_balance`` rebalance path
+via the BinarySplitter stage.
 """
 
 from __future__ import annotations
