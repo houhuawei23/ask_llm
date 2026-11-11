@@ -21,12 +21,12 @@ from ask_llm.cli.options import (
 )
 from ask_llm.cli.session import preflight_or_exit
 from ask_llm.core.constants import MAX_CONCURRENCY
+from ask_llm.translation.path_resolver import resolve_trans_input_paths
 from ask_llm.translation.service import (
     TranslationOptions,
     TranslationService,
 )
 from ask_llm.utils.console import console
-from ask_llm.translation.path_resolver import resolve_trans_input_paths
 
 
 def trans(
@@ -236,8 +236,8 @@ def trans(
             resume_enabled = resume is not None
 
             if dry_run:
-                from ask_llm.translation.translator import Translator
                 from ask_llm.services.dry_run import estimate_translation_run
+                from ask_llm.translation.translator import Translator
 
                 input_paths = resolve_trans_input_paths(
                     files,

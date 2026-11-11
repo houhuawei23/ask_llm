@@ -15,9 +15,9 @@ from collections.abc import Iterator
 
 from rich.progress import Progress, TaskID
 
-from ask_llm.engine.task_models import ModelConfig
 from ask_llm.core.constants import PROGRESS_UPDATE_INTERVAL
 from ask_llm.core.protocols import ReasoningChunk
+from ask_llm.engine.task_models import ModelConfig
 from ask_llm.utils.token_counter import TokenCounter
 
 

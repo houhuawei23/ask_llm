@@ -11,16 +11,16 @@ from pathlib import Path
 from loguru import logger
 
 from ask_llm.config.context import get_config_or_none
-from ask_llm.mdformat.chunked_llm_job import ChunkedLLMJob, FormatEngine
+from ask_llm.core.markdown_structure import (
+    MarkdownStructure,
+)
 from ask_llm.mdformat.checkpoint import (
     FailedChunkInfo,
     FormatCheckpoint,
     SuccessfulChunkInfo,
     verify_source_integrity,
 )
-from ask_llm.core.markdown_structure import (
-    MarkdownStructure,
-)
+from ask_llm.mdformat.chunked_llm_job import ChunkedLLMJob, FormatEngine
 
 
 @dataclass(frozen=True)

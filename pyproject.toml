@@ -138,19 +138,19 @@ line-ending = "auto"
 
 [tool.ruff.lint.per-file-ignores]
 "__init__.py" = ["F401"] # unused imports allowed in __init__.py
-"src/ask_llm/core/md_heading_formatter.py" = [
+"src/ask_llm/mdformat/heading_formatter.py" = [
     "RUF001",
     "RUF002",
 ] # Chinese prompts use fullwidth punctuation
-"src/ask_llm/core/md_body_formatter.py" = [
+"src/ask_llm/mdformat/body_formatter.py" = [
     "RUF001",
     "RUF002",
 ] # Chinese prompts use fullwidth punctuation
-"src/ask_llm/core/paper_explain.py" = [
+"src/ask_llm/paper/explain.py" = [
     "RUF001",
     "RUF002",
 ] # Chinese user-facing strings and docstrings
-"src/ask_llm/core/translator.py" = [
+"src/ask_llm/translation/translator.py" = [
     "RUF001",
     "RUF002",
 ] # Chinese prompts use fullwidth punctuation
@@ -162,23 +162,23 @@ line-ending = "auto"
     "RUF001",
     "RUF002",
 ] # Chinese user-facing CLI strings and docstrings
-"src/ask_llm/services/format_service.py" = [
+"src/ask_llm/mdformat/service.py" = [
     "RUF001",
     "RUF002",
 ] # Chinese user-facing CLI strings
-"src/ask_llm/services/paper_service.py" = [
+"src/ask_llm/paper/service.py" = [
     "RUF001",
     "RUF002",
 ] # Chinese user-facing CLI strings
-"src/ask_llm/services/translation_service.py" = [
+"src/ask_llm/translation/service.py" = [
     "RUF001",
     "RUF002",
 ] # Chinese user-facing CLI strings
-"src/ask_llm/services/text_file_translator.py" = [
+"src/ask_llm/translation/text_file.py" = [
     "RUF001",
     "RUF002",
 ] # Chinese user-facing CLI strings
-"src/ask_llm/services/notebook_file_translator.py" = [
+"src/ask_llm/translation/notebook_file.py" = [
     "RUF001",
     "RUF002",
 ] # Chinese user-facing CLI strings

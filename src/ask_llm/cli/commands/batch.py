@@ -9,11 +9,11 @@ from typing import Annotated
 import typer
 from loguru import logger
 
+from ask_llm.batch.service import BatchService, run_batch_from_config
 from ask_llm.cli.common import bootstrap_command
 from ask_llm.cli.errors import cli_errors
 from ask_llm.cli.options import ConfigOpt, PricingOpt, ReportOpt, RetriesOpt, SkipKeyOpt
 from ask_llm.core.constants import MAX_CONCURRENCY
-from ask_llm.batch.service import BatchService, run_batch_from_config
 from ask_llm.utils.console import console
 from ask_llm.utils.export_formats import detect_export_format
 
@@ -138,8 +138,8 @@ def batch(
                 )
 
             if dry_run:
-                from ask_llm.services.dry_run import estimate_batch_run
                 from ask_llm.batch.loader import BatchConfigLoader
+                from ask_llm.services.dry_run import estimate_batch_run
 
                 batch_config = BatchConfigLoader.load(config_file)
                 tasks = batch_config["tasks"]

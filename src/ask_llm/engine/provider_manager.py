@@ -9,8 +9,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from ask_llm.engine.task_models import BatchTask, ModelConfig
 from ask_llm.core.protocols import LLMProviderProtocol
+from ask_llm.engine.task_models import BatchTask, ModelConfig
 from ask_llm.utils.provider_cache import ProviderAdapterCache
 
 if TYPE_CHECKING:

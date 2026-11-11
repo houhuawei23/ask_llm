@@ -9,7 +9,7 @@ into a real ``FormatEngine`` — the same seam the CLI builds.
 from __future__ import annotations
 
 from collections.abc import Callable, Generator
-from typing import Any
+from typing import Any, ClassVar
 
 from ask_llm.config.models import ProviderConfig
 from ask_llm.engine.task_executor import TaskExecutor
@@ -41,7 +41,7 @@ class FakeStreamProvider:
 
     name = PROVIDER_NAME
     default_model = MODEL_NAME
-    available_models = [MODEL_NAME]
+    available_models: ClassVar[list[str]] = [MODEL_NAME]
 
     def __init__(
         self,

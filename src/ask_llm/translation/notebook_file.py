@@ -12,15 +12,15 @@ from pathlib import Path
 
 from ask_llm.config.manager import ConfigManager
 from ask_llm.engine.task_models import ModelConfig
-from ask_llm.translation.translator import Translator
 from ask_llm.translation.notebook_cells import NotebookAuthError, NotebookTranslator
 from ask_llm.translation.options import (
     TranslationJobResult,
     TranslationOptions,
     failed_job_result,
 )
-from ask_llm.utils.console import console
 from ask_llm.translation.path_resolver import resolve_translation_output_path
+from ask_llm.translation.translator import Translator
+from ask_llm.utils.console import console
 from ask_llm.utils.pricing import PricingMap, format_cost_estimate
 
 
