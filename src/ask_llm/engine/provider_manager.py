@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from ask_llm.core.batch_models import BatchTask, ModelConfig
+from ask_llm.batch.models import BatchTask, ModelConfig
 from ask_llm.core.protocols import LLMProviderProtocol
 from ask_llm.utils.provider_cache import ProviderAdapterCache
 

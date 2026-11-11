@@ -8,9 +8,9 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from ask_llm.config.unified_config import UnifiedConfig
-from ask_llm.core.batch_models import BatchResult, BatchTask, ModelConfig, TaskStatus
-from ask_llm.core.batch_models import BatchStatistics
-from ask_llm.services.batch_service import BatchExportResult, BatchRunResult, BatchService
+from ask_llm.batch.models import BatchResult, BatchTask, ModelConfig, TaskStatus
+from ask_llm.batch.models import BatchStatistics
+from ask_llm.batch.service import BatchExportResult, BatchRunResult, BatchService
 
 
 def _make_run_result(**kwargs):
@@ -50,7 +50,7 @@ def test_print_statistics_shows_per_model_summary():
     )
     service = BatchService(run_result, _make_batch_config(), pricing_map={})
 
-    with patch("ask_llm.services.batch_service.console") as mock_console:
+    with patch("ask_llm.batch.service.console") as mock_console:
         service.print_statistics()
 
     printed = " ".join(str(call) for call in mock_console.method_calls)
@@ -63,7 +63,7 @@ def test_print_skipped_providers_shows_warning():
     run_result = _make_run_result(skipped_models=["deepseek/missing"])
     service = BatchService(run_result, _make_batch_config())
 
-    with patch("ask_llm.services.batch_service.console") as mock_console:
+    with patch("ask_llm.batch.service.console") as mock_console:
         service.print_skipped_providers()
 
     printed = " ".join(str(call) for call in mock_console.method_calls)
@@ -75,7 +75,7 @@ def test_print_skipped_providers_is_silent_when_none():
     run_result = _make_run_result()
     service = BatchService(run_result, _make_batch_config())
 
-    with patch("ask_llm.services.batch_service.console") as mock_console:
+    with patch("ask_llm.batch.service.console") as mock_console:
         service.print_skipped_providers()
 
     mock_console.print_warning.assert_not_called()
@@ -103,7 +103,7 @@ def test_export_single_file(tmp_path):
     )
     service = BatchService(run_result, _make_batch_config())
 
-    with patch("ask_llm.services.batch_service.BatchResultExporter") as mock_exporter_cls:
+    with patch("ask_llm.batch.service.BatchResultExporter") as mock_exporter_cls:
         mock_exporter = MagicMock()
         mock_exporter.export.return_value = str(tmp_path / "batch_results.json")
         mock_exporter_cls.return_value = mock_exporter
@@ -136,7 +136,7 @@ def test_export_separate_files_per_model():
     service = BatchService(run_result, _make_batch_config())
 
     with patch(
-        "ask_llm.services.batch_service.BatchResultExporter.export_multiple_models"
+        "ask_llm.batch.service.BatchResultExporter.export_multiple_models"
     ) as mock_export:
         mock_export.return_value = ["batch_results/openai_gpt-4.json"]
         export_result = service.export_results(None, "json", separate_files=True)
@@ -166,7 +166,7 @@ def test_export_split_files(tmp_path):
     service = BatchService(run_result, _make_batch_config())
 
     with patch(
-        "ask_llm.services.batch_service.BatchResultExporter.export_split_files"
+        "ask_llm.batch.service.BatchResultExporter.export_split_files"
     ) as mock_export:
         mock_export.return_value = ["batch_output/task_0.txt"]
         export_result = service.export_results(None, "json", split=True)
@@ -240,7 +240,7 @@ def _make_batch_config_file(tmp_path):
 
 
 def test_run_batch_from_config_builds_global_tasks(tmp_path):
-    from ask_llm.services.batch_service import run_batch_from_config
+    from ask_llm.batch.service import run_batch_from_config
 
     config_path = _make_batch_config_file(tmp_path)
     unified_config = _make_app_config()
@@ -251,7 +251,7 @@ def test_run_batch_from_config_builds_global_tasks(tmp_path):
     config_manager.get_provider_config.return_value = unified_config.providers["openai"]
 
     with (
-        patch("ask_llm.core.command_runner.run_global_batch_tasks") as mock_run,
+        patch("ask_llm.batch.command_runner.run_global_batch_tasks") as mock_run,
         patch("ask_llm.utils.provider_cache.create_engine_adapter") as mock_adapter,
     ):
         mock_provider = MagicMock()
@@ -284,7 +284,7 @@ class TestValidationAndSplit:
     def test_validate_models_does_not_mutate_shared_config(self, capsys):
         from ask_llm.config.manager import ConfigManager
         from ask_llm.config.models import ProviderConfig
-        from ask_llm.services.batch_service import _validate_models
+        from ask_llm.batch.service import _validate_models
         from ask_llm.utils.provider_cache import ProviderAdapterCache
 
         unified_config = UnifiedConfig(
@@ -402,7 +402,7 @@ class TestAudit56Validation:
         import random
         import time as _time
 
-        from ask_llm.services.batch_service import _validate_models
+        from ask_llm.batch.service import _validate_models
         from ask_llm.utils.provider_cache import ProviderAdapterCache
 
         manager, _unified_config = self._app_config()
@@ -433,7 +433,7 @@ class TestAudit56Validation:
 
     def test_validate_models_reports_dead_endpoint_without_stalling(self):
         """A connection failure lands in skipped with the reason surfaced."""
-        from ask_llm.services.batch_service import _validate_models
+        from ask_llm.batch.service import _validate_models
         from ask_llm.utils.provider_cache import ProviderAdapterCache
 
         manager, _unified_config = self._app_config()
@@ -451,7 +451,7 @@ class TestAudit56Validation:
 
     def test_skip_validation_bypasses_connection_tests(self):
         """run_batch_from_config's skip_validation marks everything validated."""
-        from ask_llm.services.batch_service import _ValidationResult
+        from ask_llm.batch.service import _ValidationResult
 
         validation = _ValidationResult(validated=[ModelConfig(provider="p", model="m")])
         assert validation.validated
@@ -463,7 +463,7 @@ def test_validate_models_probes_keyless_provider():
     from ask_llm.config.manager import ConfigManager
     from ask_llm.config.unified_config import UnifiedConfig
     from ask_llm.config.models import ProviderConfig
-    from ask_llm.services.batch_service import _validate_models
+    from ask_llm.batch.service import _validate_models
     from ask_llm.utils.provider_cache import ProviderAdapterCache
 
     unified_config = UnifiedConfig(

@@ -5,9 +5,9 @@ from pathlib import Path
 import pytest
 
 from ask_llm.config.manager import ConfigManager
-from ask_llm.core.batch_checkpoint import BatchCheckpoint
-from ask_llm.core.batch_models import BatchResult, BatchTask, ModelConfig, TaskStatus
-from ask_llm.core.command_runner import compute_checkpoint_digest, run_with_checkpoint
+from ask_llm.batch.checkpoint import BatchCheckpoint
+from ask_llm.batch.models import BatchResult, BatchTask, ModelConfig, TaskStatus
+from ask_llm.batch.command_runner import compute_checkpoint_digest, run_with_checkpoint
 
 
 def _task(i: int) -> BatchTask:
@@ -108,7 +108,7 @@ class TestResumeValidation:
             captured["tasks"] = tasks
             return [_success(t.task_id) for t in tasks], None
 
-        monkeypatch.setattr("ask_llm.core.command_runner.run_global_batch_tasks", fake_runner)
+        monkeypatch.setattr("ask_llm.batch.command_runner.run_global_batch_tasks", fake_runner)
         outcome = run_with_checkpoint(
             command="batch",
             config_digest=digest,
@@ -134,7 +134,7 @@ class TestResumeValidation:
         def boom(*args, **kwargs):
             raise AssertionError("runner must not be called on refused resume")
 
-        monkeypatch.setattr("ask_llm.core.command_runner.run_global_batch_tasks", boom)
+        monkeypatch.setattr("ask_llm.batch.command_runner.run_global_batch_tasks", boom)
         with pytest.raises(ValueError, match="does not match"):
             run_with_checkpoint(
                 command="batch",
@@ -158,7 +158,7 @@ class TestResumeValidation:
         def boom(*args, **kwargs):
             raise AssertionError("runner must not be called on refused resume")
 
-        monkeypatch.setattr("ask_llm.core.command_runner.run_global_batch_tasks", boom)
+        monkeypatch.setattr("ask_llm.batch.command_runner.run_global_batch_tasks", boom)
         with pytest.raises(ValueError, match="does not match"):
             run_with_checkpoint(
                 command="batch",
@@ -180,7 +180,7 @@ class TestResumeValidation:
         def boom(*args, **kwargs):
             raise AssertionError("runner must not be called on refused resume")
 
-        monkeypatch.setattr("ask_llm.core.command_runner.run_global_batch_tasks", boom)
+        monkeypatch.setattr("ask_llm.batch.command_runner.run_global_batch_tasks", boom)
         with pytest.raises(ValueError, match="does not match"):
             run_with_checkpoint(
                 command="trans",
@@ -204,7 +204,7 @@ class TestNonResumeCheckpointBackup:
         self._make_checkpoint(checkpoint_path, digest, completed=[0])
 
         monkeypatch.setattr(
-            "ask_llm.core.command_runner.run_global_batch_tasks",
+            "ask_llm.batch.command_runner.run_global_batch_tasks",
             lambda tasks, *a, **k: ([_success(t.task_id) for t in tasks], None),
         )
         run_with_checkpoint(
@@ -254,7 +254,7 @@ class TestOnResultThreadSafety:
                 t.join()
             return [], None
 
-        monkeypatch.setattr("ask_llm.core.command_runner.run_global_batch_tasks", fake_runner)
+        monkeypatch.setattr("ask_llm.batch.command_runner.run_global_batch_tasks", fake_runner)
         outcome = run_with_checkpoint(
             command="batch",
             config_digest=digest,

@@ -5,10 +5,10 @@ from __future__ import annotations
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
-from ask_llm.core.batch_models import BatchResult, BatchTask, ModelConfig
-from ask_llm.core.batch_checkpoint import BatchCheckpoint
-from ask_llm.core.command_runner import compute_checkpoint_digest
-from ask_llm.core.batch_models import TaskStatus
+from ask_llm.batch.models import BatchResult, BatchTask, ModelConfig
+from ask_llm.batch.checkpoint import BatchCheckpoint
+from ask_llm.batch.command_runner import compute_checkpoint_digest
+from ask_llm.batch.models import TaskStatus
 
 # Import CLI first to resolve the trans/service circular import at module load time.
 import ask_llm.cli.app
@@ -76,7 +76,7 @@ def test_translation_creates_checkpoint_on_failure(tmp_path):
     processor = MagicMock()
     processor.last_metrics = MagicMock(retried=0)
 
-    with patch("ask_llm.core.command_runner.run_global_batch_tasks") as mock_run:
+    with patch("ask_llm.batch.command_runner.run_global_batch_tasks") as mock_run:
         mock_run.return_value = ([failed_result], processor)
         with patch.object(service._text_translator, "export_text_file") as mock_export:
             mock_export.return_value = MagicMock(success=False)
@@ -120,7 +120,7 @@ def test_translation_resume_skips_completed_chunks(tmp_path):
     checkpoint.save(f"{job.output_path}.trans_checkpoint.json")
 
     with (
-        patch("ask_llm.core.command_runner.run_global_batch_tasks") as mock_run,
+        patch("ask_llm.batch.command_runner.run_global_batch_tasks") as mock_run,
         patch.object(service._text_translator, "export_text_file") as mock_export,
     ):
         mock_export.return_value = MagicMock(success=True)
@@ -217,7 +217,7 @@ def test_resumed_run_completes_and_exports_existing_output(tmp_path):
     Path(job.output_path).write_text("prior partial export", encoding="utf-8")
 
     with (
-        patch("ask_llm.core.command_runner.run_global_batch_tasks") as mock_run,
+        patch("ask_llm.batch.command_runner.run_global_batch_tasks") as mock_run,
         patch("ask_llm.services.text_file_translator.TranslationExporter") as mock_exporter,
     ):
         mock_run.return_value = ([_success_result()], MagicMock(last_metrics=None))

@@ -9,7 +9,7 @@ from typing import Any, ClassVar, cast
 import yaml
 from loguru import logger
 
-from ask_llm.core.batch_models import BatchResult, BatchStatistics, TaskStatus
+from ask_llm.batch.models import BatchResult, BatchStatistics, TaskStatus
 from ask_llm.core.checkpoint import atomic_write_stream
 from ask_llm.utils.export_formats import EXTENSION_TO_FORMAT
 from ask_llm.utils.file_handler import FileHandler

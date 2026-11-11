@@ -9,7 +9,7 @@ from ask_llm.utils.path_resolver import is_directory_output, resolve_trans_input
 from ask_llm.config.context import set_config
 from ask_llm.config.loader import ConfigLoader
 from ask_llm.config.manager import ConfigManager
-from ask_llm.core.batch_models import BatchResult, BatchTask, ModelConfig, TaskStatus
+from ask_llm.batch.models import BatchResult, BatchTask, ModelConfig, TaskStatus
 from ask_llm.core.models import RequestMetadata
 from ask_llm.core.binary_splitter import create_markdown_splitter
 from ask_llm.utils.token_counter import TokenCounter
@@ -410,7 +410,7 @@ class TestTransPerFileBatching:
         captured_calls: list[list[BatchTask]] = []
         fake = self._make_fake_run_global_batch_tasks(captured_calls)
         monkeypatch.setattr(
-            "ask_llm.core.command_runner.run_global_batch_tasks",
+            "ask_llm.batch.command_runner.run_global_batch_tasks",
             fake,
         )
 
@@ -491,7 +491,7 @@ class TestTransPerFileBatching:
             return results, _FakeProcessor()
 
         monkeypatch.setattr(
-            "ask_llm.core.command_runner.run_global_batch_tasks",
+            "ask_llm.batch.command_runner.run_global_batch_tasks",
             fake_run_global_batch_tasks,
         )
 

@@ -10,9 +10,9 @@ import typer
 
 from ask_llm.cli.common import load_pricing_with_hint
 from ask_llm.cli.errors import cli_errors
-from ask_llm.core.batch_models import TaskStatus
+from ask_llm.batch.models import TaskStatus
 from ask_llm.engine.error_keywords import ErrorCategory
-from ask_llm.core.execution_report import ExecutionReport
+from ask_llm.batch.execution_report import ExecutionReport
 from ask_llm.utils.console import console
 from ask_llm.utils.pricing import estimate_cost_cny, lookup_pricing
 

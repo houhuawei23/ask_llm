@@ -18,7 +18,7 @@ from pathlib import Path
 from loguru import logger
 
 from ask_llm.config.manager import ConfigManager
-from ask_llm.core.batch_models import (
+from ask_llm.batch.models import (
     BatchResult,
     BatchTask,
     ModelConfig,
@@ -26,7 +26,7 @@ from ask_llm.core.batch_models import (
     sum_result_tokens,
 )
 from ask_llm.core.binary_splitter import create_markdown_splitter
-from ask_llm.core.command_runner import compute_checkpoint_digest, run_with_checkpoint
+from ask_llm.batch.command_runner import compute_checkpoint_digest, run_with_checkpoint
 from ask_llm.core.text_splitter import TextChunk, detect_file_type
 from ask_llm.core.translator import Translator
 from ask_llm.services.translation_options import (

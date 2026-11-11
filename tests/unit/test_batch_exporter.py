@@ -7,9 +7,9 @@ from pathlib import Path
 import pytest
 import yaml
 
-from ask_llm.core.batch_models import BatchResult, BatchStatistics, ModelConfig, TaskStatus
+from ask_llm.batch.models import BatchResult, BatchStatistics, ModelConfig, TaskStatus
 from ask_llm.core.models import RequestMetadata
-from ask_llm.utils.batch_exporter import BatchResultExporter
+from ask_llm.batch.exporter import BatchResultExporter
 
 
 class TestBatchResultExporter:

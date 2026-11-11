@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from ask_llm.utils.batch_loader import BatchConfigLoader
+from ask_llm.batch.loader import BatchConfigLoader
 
 
 class TestBatchConfigLoader:

@@ -20,7 +20,7 @@ from collections.abc import Mapping
 from rich.progress import Progress, TaskID
 
 from ask_llm.config.context import get_config_or_none
-from ask_llm.core.batch_models import BatchResult, BatchTask, ModelConfig, TaskStatus
+from ask_llm.batch.models import BatchResult, BatchTask, ModelConfig, TaskStatus
 from ask_llm.engine.error_keywords import (
     ErrorCategory,
     classify_error_message,

@@ -29,7 +29,7 @@ from ask_llm.utils.provider_cache import ProviderAdapterCache
 
 if TYPE_CHECKING:
     from ask_llm.config.manager import ConfigManager
-    from ask_llm.core.batch_models import ModelConfig
+    from ask_llm.batch.models import ModelConfig
 
 # Probe timeout: bounds a dead endpoint to ~10s per attempt (the OpenAI SDK's
 # internal retries can multiply the wall time, hence the small value).

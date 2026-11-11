@@ -1,6 +1,6 @@
 """Batch task token estimation shared with longest-first ordering (M5/2.25)."""
 
-from ask_llm.core.batch_models import (
+from ask_llm.batch.models import (
     BatchTask,
     ModelConfig,
     estimate_batch_task_tokens,

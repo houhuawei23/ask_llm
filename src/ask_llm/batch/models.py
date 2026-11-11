@@ -1,4 +1,4 @@
-"""Batch processing data models; processors live in :mod:`ask_llm.core.batch_processor`."""
+"""Batch processing data models; processors live in :mod:`ask_llm.batch.processor`."""
 
 from datetime import datetime
 from enum import Enum

@@ -6,8 +6,8 @@ import pytest
 from typer.testing import CliRunner
 
 from ask_llm.cli.app import app
-from ask_llm.core.batch_models import BatchResult, ModelConfig, TaskStatus
-from ask_llm.core.execution_report import build_report_from_batch_results
+from ask_llm.batch.models import BatchResult, ModelConfig, TaskStatus
+from ask_llm.batch.execution_report import build_report_from_batch_results
 from ask_llm.core.models import RequestMetadata
 from ask_llm.engine.error_keywords import ErrorCategory
 

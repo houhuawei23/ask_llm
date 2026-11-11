@@ -5,10 +5,10 @@ from __future__ import annotations
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
-from ask_llm.core.batch_models import BatchResult, BatchTask, ModelConfig
-from ask_llm.core.batch_checkpoint import BatchCheckpoint
-from ask_llm.core.batch_models import TaskStatus
-from ask_llm.services.batch_service import run_batch_from_config
+from ask_llm.batch.models import BatchResult, BatchTask, ModelConfig
+from ask_llm.batch.checkpoint import BatchCheckpoint
+from ask_llm.batch.models import TaskStatus
+from ask_llm.batch.service import run_batch_from_config
 
 
 def _make_batch_config(tmp_path: Path) -> Path:
@@ -62,7 +62,7 @@ def test_batch_run_creates_checkpoint_for_failed_task(tmp_path):
     )
     processor = MagicMock()
 
-    with patch("ask_llm.core.command_runner.run_global_batch_tasks") as mock_run:
+    with patch("ask_llm.batch.command_runner.run_global_batch_tasks") as mock_run:
         mock_run.return_value = ([result], processor)
         with patch("ask_llm.utils.provider_cache.create_engine_adapter") as mock_adapter:
             mock_provider = MagicMock()
@@ -153,7 +153,7 @@ def test_batch_resume_skips_completed_tasks(tmp_path):
 
     # Phase A: task 0 succeeds, task 1 fails -> checkpoint kept (not deleted).
     queued_results = [[_result(0, TaskStatus.SUCCESS), _result(1, TaskStatus.FAILED)]]
-    with patch("ask_llm.core.command_runner.run_global_batch_tasks", side_effect=_fake_run):
+    with patch("ask_llm.batch.command_runner.run_global_batch_tasks", side_effect=_fake_run):
         _run()
     assert checkpoint_path.exists()
     loaded = BatchCheckpoint.load(checkpoint_path)
@@ -162,7 +162,7 @@ def test_batch_resume_skips_completed_tasks(tmp_path):
     # Phase B: resume -> only task 1 is executed; clean success unlinks.
     queued_results = [[_result(1, TaskStatus.SUCCESS)]]
     with patch(
-        "ask_llm.core.command_runner.run_global_batch_tasks", side_effect=_fake_run
+        "ask_llm.batch.command_runner.run_global_batch_tasks", side_effect=_fake_run
     ) as mock_run:
         _run(resume_checkpoint_path=str(checkpoint_path))
         executed = list(mock_run.call_args[0][0])

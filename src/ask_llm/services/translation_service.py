@@ -20,8 +20,8 @@ from loguru import logger
 
 from ask_llm.config.manager import ConfigManager
 from ask_llm.config.unified_config import UnifiedConfig
-from ask_llm.core.batch_models import BatchResult
-from ask_llm.core.execution_report import (
+from ask_llm.batch.models import BatchResult
+from ask_llm.batch.execution_report import (
     ExecutionReport,
     build_report_from_batch_results,
     export_execution_report,

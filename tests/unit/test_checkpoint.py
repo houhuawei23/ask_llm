@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from ask_llm.core.batch_models import BatchResult, BatchTask, ModelConfig
-from ask_llm.core.batch_checkpoint import BatchCheckpoint
+from ask_llm.batch.models import BatchResult, BatchTask, ModelConfig
+from ask_llm.batch.checkpoint import BatchCheckpoint
 from ask_llm.core.checkpoint import CHECKPOINT_VERSION, atomic_write_text
 
 

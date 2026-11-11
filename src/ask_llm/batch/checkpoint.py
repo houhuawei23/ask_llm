@@ -10,7 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from ask_llm.core.batch_models import BatchResult, BatchTask
+from ask_llm.batch.models import BatchResult, BatchTask
 from ask_llm.core.checkpoint import CHECKPOINT_VERSION, BaseCheckpoint
 
 

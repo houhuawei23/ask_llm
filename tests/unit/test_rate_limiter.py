@@ -5,8 +5,8 @@ from __future__ import annotations
 import pytest
 
 from ask_llm.config.unified_config import ProviderRateLimitConfig, RateLimitConfig
-from ask_llm.core.batch_models import BatchTask, ModelConfig
-from ask_llm.core.batch_processor import GlobalBatchProcessor
+from ask_llm.batch.models import BatchTask, ModelConfig
+from ask_llm.batch.processor import GlobalBatchProcessor
 from ask_llm.utils.rate_limiter import GlobalRateLimiter, get_global_rate_limiter
 
 

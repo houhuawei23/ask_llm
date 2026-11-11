@@ -4,8 +4,8 @@ from datetime import datetime
 
 import pytest
 
-from ask_llm.core.batch_models import BatchResult, ModelConfig, TaskStatus
-from ask_llm.core.execution_report import (
+from ask_llm.batch.models import BatchResult, ModelConfig, TaskStatus
+from ask_llm.batch.execution_report import (
     ExecutionReport,
     build_report_from_batch_results,
 )
@@ -133,7 +133,7 @@ def test_attempt_history_is_included_in_report():
     )
     final = fallback_result.model_copy()
     # attempt_history holds only the *preceding* (failed) attempts as flat records.
-    from ask_llm.core.batch_models import AttemptRecord
+    from ask_llm.batch.models import AttemptRecord
 
     final.attempt_history = [AttemptRecord.from_result(primary_result)]
 

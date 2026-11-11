@@ -7,8 +7,8 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from ask_llm.core.batch_models import BatchResult, BatchTask, ModelConfig, TaskStatus
-from ask_llm.core.batch_processor import GlobalBatchProcessor
+from ask_llm.batch.models import BatchResult, BatchTask, ModelConfig, TaskStatus
+from ask_llm.batch.processor import GlobalBatchProcessor
 from ask_llm.config.models import ProviderConfig
 from ask_llm.engine.provider_manager import build_provider_cache
 from ask_llm.config.unified_config import RateLimitConfig
@@ -417,7 +417,7 @@ class TestAudit33LanePools:
                 "ask_llm.utils.provider_cache.create_engine_adapter",
                 side_effect=lambda cfg, **kw: providers[f"{cfg.api_provider}/{cfg.models[0]}"],
             ),
-            patch("ask_llm.core.batch_processor.get_global_rate_limiter") as lane_limiter,
+            patch("ask_llm.batch.processor.get_global_rate_limiter") as lane_limiter,
             _patch_rate_limiter() as exec_limiter,
             _patch_token_helpers(),
             patch("ask_llm.engine.task_executor.RequestProcessor") as mock_rp,

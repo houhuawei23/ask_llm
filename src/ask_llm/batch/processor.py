@@ -15,7 +15,7 @@ if TYPE_CHECKING:
     from ask_llm.config.manager import ConfigManager
     from ask_llm.config.unified_config import RateLimitConfig
 
-from ask_llm.core.batch_models import (
+from ask_llm.batch.models import (
     AttemptRecord,
     BatchResult,
     BatchTask,

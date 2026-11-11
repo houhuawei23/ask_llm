@@ -13,9 +13,9 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from ask_llm.core.batch_models import BatchResult, ModelConfig, TaskStatus
+from ask_llm.batch.models import BatchResult, ModelConfig, TaskStatus
 from ask_llm.core.models import RequestMetadata
-from ask_llm.utils.batch_exporter import BatchResultExporter
+from ask_llm.batch.exporter import BatchResultExporter
 from ask_llm.utils.provider_cache import ProviderAdapterCache
 
 

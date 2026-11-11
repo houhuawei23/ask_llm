@@ -90,7 +90,7 @@ def _notebook(tmp_path, name="nb.ipynb"):
 
 
 def _model_config():
-    from ask_llm.core.batch_models import ModelConfig
+    from ask_llm.batch.models import ModelConfig
 
     return ModelConfig(provider="test", model="test-model", temperature=0.2, max_tokens=1024)
 
