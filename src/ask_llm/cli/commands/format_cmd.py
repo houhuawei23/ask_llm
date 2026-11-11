@@ -21,7 +21,7 @@ from ask_llm.services.format_service import (
 from ask_llm.utils.console import console
 from ask_llm.utils.engine_facade import create_engine_adapter
 from ask_llm.utils.md_path_discovery import discover_markdown_files
-from ask_llm.utils.path_resolver import OutputTargetError, validate_multi_input_output
+from ask_llm.translation.path_resolver import OutputTargetError, validate_multi_input_output
 from ask_llm.utils.pricing import format_cost_estimate
 
 

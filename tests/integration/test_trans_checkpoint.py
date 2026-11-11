@@ -12,9 +12,9 @@ from ask_llm.batch.models import TaskStatus
 
 # Import CLI first to resolve the trans/service circular import at module load time.
 import ask_llm.cli.app
-from ask_llm.services.text_file_translator import TextTranslationJob
-from ask_llm.services.translation_options import TranslationOptions
-from ask_llm.services.translation_service import TranslationService
+from ask_llm.translation.text_file import TextTranslationJob
+from ask_llm.translation.options import TranslationOptions
+from ask_llm.translation.service import TranslationService
 
 
 def _make_options(resume: bool = False) -> TranslationOptions:
@@ -164,7 +164,7 @@ def test_resume_export_overrides_existing_output_without_force(tmp_path):
     job = _make_job(tmp_path)
     Path(job.output_path).write_text("partial export", encoding="utf-8")
 
-    with patch("ask_llm.services.text_file_translator.TranslationExporter") as mock_exporter:
+    with patch("ask_llm.translation.text_file.TranslationExporter") as mock_exporter:
         mock_exporter.return_value.export.return_value = job.output_path
         job_result = service._text_translator.export_text_file(
             job,
@@ -218,7 +218,7 @@ def test_resumed_run_completes_and_exports_existing_output(tmp_path):
 
     with (
         patch("ask_llm.batch.command_runner.run_global_batch_tasks") as mock_run,
-        patch("ask_llm.services.text_file_translator.TranslationExporter") as mock_exporter,
+        patch("ask_llm.translation.text_file.TranslationExporter") as mock_exporter,
     ):
         mock_run.return_value = ([_success_result()], MagicMock(last_metrics=None))
         mock_exporter.return_value.export.return_value = job.output_path

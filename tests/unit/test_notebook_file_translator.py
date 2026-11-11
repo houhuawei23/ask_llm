@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from unittest.mock import MagicMock
 
-from ask_llm.services.notebook_file_translator import NotebookFileTranslator
+from ask_llm.translation.notebook_file import NotebookFileTranslator
 
 
 def _make_translator(tmp_path) -> NotebookFileTranslator:
@@ -33,9 +33,9 @@ def test_partial_chunk_failure_counts_file_failed(tmp_path, monkeypatch):
     translator = _make_translator(tmp_path)
     nb = tmp_path / "nb.ipynb"
     nb.write_text("{}", encoding="utf-8")
-    monkeypatch.setattr("ask_llm.services.notebook_file_translator.Translator", MagicMock())
+    monkeypatch.setattr("ask_llm.translation.notebook_file.Translator", MagicMock())
     monkeypatch.setattr(
-        "ask_llm.services.notebook_file_translator.NotebookTranslator",
+        "ask_llm.translation.notebook_file.NotebookTranslator",
         lambda **kw: _FakeNotebookTranslator(failed=1, **kw),
     )
     result = translator.translate(
@@ -57,9 +57,9 @@ def test_clean_notebook_is_success(tmp_path, monkeypatch):
     translator = _make_translator(tmp_path)
     nb = tmp_path / "nb.ipynb"
     nb.write_text("{}", encoding="utf-8")
-    monkeypatch.setattr("ask_llm.services.notebook_file_translator.Translator", MagicMock())
+    monkeypatch.setattr("ask_llm.translation.notebook_file.Translator", MagicMock())
     monkeypatch.setattr(
-        "ask_llm.services.notebook_file_translator.NotebookTranslator",
+        "ask_llm.translation.notebook_file.NotebookTranslator",
         lambda **kw: _FakeNotebookTranslator(failed=0, **kw),
     )
     result = translator.translate(

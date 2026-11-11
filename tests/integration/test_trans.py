@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from ask_llm.utils.path_resolver import is_directory_output, resolve_trans_input_paths
+from ask_llm.translation.path_resolver import is_directory_output, resolve_trans_input_paths
 from ask_llm.config.context import set_config
 from ask_llm.config.loader import ConfigLoader
 from ask_llm.config.manager import ConfigManager
@@ -14,8 +14,8 @@ from ask_llm.core.models import RequestMetadata
 from ask_llm.core.binary_splitter import create_markdown_splitter
 from ask_llm.utils.token_counter import TokenCounter
 from ask_llm.core.text_splitter import TextChunk, detect_file_type
-from ask_llm.core.translator import Translator
-from ask_llm.utils.translation_exporter import TranslationExporter
+from ask_llm.translation.translator import Translator
+from ask_llm.translation.exporter import TranslationExporter
 
 
 class TestTransIntegration:

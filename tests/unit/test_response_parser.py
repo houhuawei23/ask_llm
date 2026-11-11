@@ -1,6 +1,6 @@
 """Unit tests for unwrap_translation_payload (P4.7 / M4)."""
 
-from ask_llm.core.response_parser import unwrap_translation_payload
+from ask_llm.translation.response_parser import unwrap_translation_payload
 
 
 class TestUnwrapPayloadOpensWithObject:

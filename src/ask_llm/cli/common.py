@@ -1,7 +1,7 @@
 """Shared CLI helpers (config init).
 
 Config-init is the only remaining shared CLI helper; path-resolution lives in
-``ask_llm.utils.path_resolver`` and translation paths flow through the
+``ask_llm.translation.path_resolver`` and translation paths flow through the
 service layer.
 """
 

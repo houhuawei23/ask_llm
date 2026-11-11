@@ -139,7 +139,7 @@ class TestChunkIdConvention:
 
     def test_rebalance_ids_dense_ordered(self):
         from ask_llm.core.text_splitter import TextChunk
-        from ask_llm.utils.chunk_balance import rebalance_translation_chunks
+        from ask_llm.translation.chunk_balance import rebalance_translation_chunks
 
         chunks = [
             TextChunk(content="word " * 80, chunk_id=0, start_pos=0, end_pos=400),

@@ -28,20 +28,20 @@ from ask_llm.batch.models import (
 from ask_llm.core.binary_splitter import create_markdown_splitter
 from ask_llm.batch.command_runner import compute_checkpoint_digest, run_with_checkpoint
 from ask_llm.core.text_splitter import TextChunk, detect_file_type
-from ask_llm.core.translator import Translator
-from ask_llm.services.translation_options import (
+from ask_llm.translation.translator import Translator
+from ask_llm.translation.options import (
     TranslationJobResult,
     TranslationOptions,
     failed_job_result,
     report_file_failure,
 )
-from ask_llm.utils.chunk_balance import plain_text_chunks_by_tokens, rebalance_translation_chunks
+from ask_llm.translation.chunk_balance import plain_text_chunks_by_tokens, rebalance_translation_chunks
 from ask_llm.utils.console import console
 from ask_llm.utils.file_handler import FileHandler
-from ask_llm.utils.path_resolver import resolve_translation_output_path
+from ask_llm.translation.path_resolver import resolve_translation_output_path
 from ask_llm.utils.pricing import PricingMap, format_cost_estimate
 from ask_llm.utils.token_counter import TokenCounter
-from ask_llm.utils.translation_exporter import TranslationExporter
+from ask_llm.translation.exporter import TranslationExporter
 
 
 @dataclass

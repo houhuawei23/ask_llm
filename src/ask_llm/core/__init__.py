@@ -11,7 +11,6 @@ from ask_llm.core.md_heading_formatter import (
 from ask_llm.core.models import ChatHistory, ChatMessage
 from ask_llm.core.protocols import LLMProviderProtocol
 from ask_llm.core.text_splitter import TextChunk
-from ask_llm.core.translator import Translator
 
 __all__ = [
     "BinarySplitter",
@@ -25,5 +24,4 @@ __all__ = [
     "ProviderConfig",
     "TextChunk",
     "TokenBudget",
-    "Translator",
 ]

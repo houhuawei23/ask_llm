@@ -27,20 +27,20 @@ from ask_llm.batch.execution_report import (
     export_execution_report,
 )
 from ask_llm.core.text_splitter import detect_file_type
-from ask_llm.core.translator import Translator
-from ask_llm.services.notebook_file_translator import NotebookFileTranslator
-from ask_llm.services.text_file_translator import (
+from ask_llm.translation.translator import Translator
+from ask_llm.translation.notebook_file import NotebookFileTranslator
+from ask_llm.translation.text_file import (
     TextFileTranslator,
     TextTranslationJob,
 )
-from ask_llm.services.translation_options import (
+from ask_llm.translation.options import (
     TranslationJobResult,
     TranslationOptions,
     TranslationSessionResult,
     report_file_failure,
 )
 from ask_llm.utils.console import console
-from ask_llm.utils.path_resolver import (
+from ask_llm.translation.path_resolver import (
     is_directory_output,
     resolve_trans_input_paths,
     resolve_translation_output_path,

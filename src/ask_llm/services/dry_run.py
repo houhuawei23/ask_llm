@@ -18,9 +18,9 @@ import nbformat
 from ask_llm.core.binary_splitter import create_markdown_splitter
 from ask_llm.core.constants import OUTPUT_TOKEN_MULTIPLIERS, TaskKind
 from ask_llm.core.text_splitter import detect_file_type
-from ask_llm.core.translator import Translator
-from ask_llm.services.notebook_translator import plan_notebook_translation
-from ask_llm.utils.chunk_balance import (
+from ask_llm.translation.translator import Translator
+from ask_llm.translation.notebook_cells import plan_notebook_translation
+from ask_llm.translation.chunk_balance import (
     plain_text_chunks_by_tokens,
     rebalance_translation_chunks,
 )
@@ -37,7 +37,7 @@ def _build_translator(
     glossary_pairs: list[tuple[str, str]] | None,
 ) -> Translator:
     """Build the same Translator the paid run builds (M10/2.25: glossary-aware)."""
-    from ask_llm.core.translator import TranslationStyle
+    from ask_llm.translation.translator import TranslationStyle
 
     return Translator(
         target_language=target_language,

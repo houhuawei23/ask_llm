@@ -15,8 +15,8 @@ import pytest
 from ask_llm.config.manager import ConfigManager
 from ask_llm.config.unified_config import UnifiedConfig
 from ask_llm.config.models import ProviderConfig
-from ask_llm.core.translator import Translator
-from ask_llm.services.notebook_translator import NotebookTranslator
+from ask_llm.translation.translator import Translator
+from ask_llm.translation.notebook_cells import NotebookTranslator
 from ask_llm.utils.provider_cache import ProviderAdapterCache
 
 

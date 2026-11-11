@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from ask_llm.core.translator import Translator
+from ask_llm.translation.translator import Translator
 
 
 class TestTranslatorLaTeX:

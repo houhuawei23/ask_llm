@@ -1,7 +1,7 @@
 """Tests for token-based translation chunk rebalancing."""
 
 from ask_llm.core.text_splitter import TextChunk
-from ask_llm.utils.chunk_balance import rebalance_translation_chunks
+from ask_llm.translation.chunk_balance import rebalance_translation_chunks
 from ask_llm.utils.token_counter import TokenCounter
 
 
@@ -122,7 +122,7 @@ class TestAudit43MergeMetaAndSpans:
     """Audit 4.3: merges keep both sides' metadata; spans are source-relative."""
 
     def test_merge_preserves_both_sides_metadata(self):
-        from ask_llm.utils.chunk_balance import _merge_meta
+        from ask_llm.translation.chunk_balance import _merge_meta
 
         left = {"type": "heading_section", "heading": "Intro"}
         right = {"type": "heading_section", "heading": "Methods", "rebalanced": False}

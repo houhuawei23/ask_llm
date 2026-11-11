@@ -9,7 +9,7 @@ import pytest
 from ask_llm.batch.models import BatchResult, ModelConfig, TaskStatus
 from ask_llm.core.models import RequestMetadata
 from ask_llm.core.text_splitter import TextChunk
-from ask_llm.utils.translation_exporter import TranslationExporter
+from ask_llm.translation.exporter import TranslationExporter
 
 
 class TestTranslationExporter:

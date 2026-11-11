@@ -12,7 +12,7 @@ from ask_llm.config.unified_config import UnifiedConfig
 from ask_llm.batch.models import BatchTask, ModelConfig
 from ask_llm.config.models import ProviderConfig
 from ask_llm.core.text_splitter import TextChunk
-from ask_llm.services.translation_service import TranslationOptions, TranslationService
+from ask_llm.translation.service import TranslationOptions, TranslationService
 
 
 def _make_app_config() -> UnifiedConfig:
@@ -87,19 +87,19 @@ def test_prepare_text_file_builds_task_with_model_config(tmp_path: Path):
 
     with (
         patch(
-            "ask_llm.services.translation_service.detect_file_type",
+            "ask_llm.translation.service.detect_file_type",
             return_value="text",
         ),
-        patch("ask_llm.services.text_file_translator.FileHandler.read", return_value="hello world"),
+        patch("ask_llm.translation.text_file.FileHandler.read", return_value="hello world"),
         patch(
-            "ask_llm.services.text_file_translator.plain_text_chunks_by_tokens",
+            "ask_llm.translation.text_file.plain_text_chunks_by_tokens",
             return_value=[chunk],
         ),
         patch(
-            "ask_llm.services.text_file_translator.rebalance_translation_chunks",
+            "ask_llm.translation.text_file.rebalance_translation_chunks",
             return_value=[chunk],
         ),
-        patch("ask_llm.services.text_file_translator.Translator") as mock_translator_cls,
+        patch("ask_llm.translation.text_file.Translator") as mock_translator_cls,
     ):
         mock_translator = MagicMock()
         mock_translator.create_translation_tasks.return_value = [task]
@@ -169,7 +169,7 @@ class TestPartialChunkFailure:
     """Audit 2.2: a file with any failed chunk is partial, not a clean success."""
 
     def _make_translator(self):
-        from ask_llm.services.text_file_translator import TextFileTranslator
+        from ask_llm.translation.text_file import TextFileTranslator
 
         return TextFileTranslator(
             MagicMock(),
@@ -178,7 +178,7 @@ class TestPartialChunkFailure:
         )
 
     def _job(self, tmp_path: Path):
-        from ask_llm.services.text_file_translator import TextTranslationJob
+        from ask_llm.translation.text_file import TextTranslationJob
 
         chunks = [
             TextChunk(content="First chunk", chunk_id=0, start_pos=0, end_pos=11, metadata={}),
@@ -285,7 +285,7 @@ class TestPartialChunkFailure:
         assert result.partial is False
 
     def test_session_counts_partial_as_failed(self):
-        from ask_llm.services.translation_options import (
+        from ask_llm.translation.options import (
             TranslationJobResult,
             TranslationSessionResult,
         )
