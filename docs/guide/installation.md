@@ -1,17 +1,14 @@
 # Installation
 
-Ask LLM requires Python 3.8 or newer.
+Ask LLM requires Python 3.10 or newer.
 
 ## From Source
 
-Clone the repository and install in development mode:
+Clone the repository and install in development mode (dependencies come from `pyproject.toml`):
 
 ```bash
 git clone https://github.com/houhuawei23/ask_llm.git
 cd ask_llm
-
-# Install runtime dependencies
-pip install -r requirements.txt
 
 # Install the package in editable mode
 pip install -e .

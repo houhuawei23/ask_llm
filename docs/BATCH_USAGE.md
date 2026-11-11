@@ -16,10 +16,19 @@ ask-llm batch <config_file> [OPTIONS]
 
 - `--output, -o`: 输出文件或目录路径（默认：自动生成）
 - `--format, -f`: 输出格式（json, yaml, csv, markdown），默认：json
-- `--threads, -t`: 并发线程数（默认：5，范围：1-50）
+- `--threads, -t`: 并发线程数（默认：5，范围：1-100）
 - `--retries, -r`: 失败任务的最大重试次数（默认：3，范围：0-10）
 - `--config, -c`: 配置文件路径
 - `--separate-files`: 按模型分组保存结果到不同文件
+- `--split`: 结果按任务拆分为单独文件（仅内容）
+- `--force`: 导出时覆盖已存在的输出文件
+- `--dry-run, -n`: 仅估算请求数、token 与费用，不做任何 API 调用（要求 YAML 中写明 models；跳过连接测试）
+- `--providers-pricing`: `providers.yml` 路径（费用估算用；默认搜索 `ASK_LLM_PROVIDERS_YML`、包根目录、`~/.config/ask_llm/`）
+- `--skip-validation`: 跳过运行前的 provider/model 连接测试
+- `--verbose`: 输出详细的 API 调用信息
+- `--skip-api-key-check`: 跳过 API key 存在性检查（不推荐）
+- `--resume, -R`: 从 checkpoint 文件恢复（省略时自动生成）
+- `--report`: 导出结构化执行报告（JSON）到指定路径，可用 `ask-llm diagnose` 分析
 
 ## 配置文件格式
 

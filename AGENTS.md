@@ -265,11 +265,15 @@ Run `ask-llm config init` to generate both `default_config.yml` and `providers.y
 |---------|-------------|
 | `ask-llm ask [INPUT]` | Process input with LLM |
 | `ask-llm chat` | Start interactive chat |
+| `ask-llm trans [FILES]` | Translate text/markdown/notebook files |
 | `ask-llm batch [CONFIG]` | Batch processing from YAML |
+| `ask-llm paper -i FILE` | Explain a paper section-by-section |
 | `ask-llm config show` | Display configuration |
 | `ask-llm config test` | Test API connections |
-| `ask-llm config init` | Generate default_config.yml template |
+| `ask-llm config init` | Generate default_config.yml + providers.yml |
+| `ask-llm config get/set KEY [VALUE]` | Read or write a single config value |
 | `ask-llm format [FILES]` | Format Markdown headings or body via LLM |
+| `ask-llm diagnose REPORT` | Summarize an execution report from `--report` |
 
 ### Example Usage
 
@@ -316,7 +320,7 @@ from ask_llm.config.manager import ConfigManager
 
 load_result = ConfigLoader.load()  # loads default_config.yml
 set_config(load_result)  # required for modules using get_config()
-manager = ConfigManager(load_result.app_config)
+manager = ConfigManager(load_result.unified_config)
 manager.set_provider("deepseek")
 manager.apply_overrides(model="gpt-4", temperature=0.5)
 ```
@@ -508,4 +512,5 @@ Requests are routed through litellm model strings (`deepseek/...`, `openai/...`,
   2.24.0 six-phase deep audit (security, paid-work protection, retry/concurrency, parsing/cost/export, dry-run & config & chat enhancements) with assistance from **Claude Code** (agent). \
   2.25.0 API preflight gate + retry visibility (shared utils/preflight.py, interactive continue/exit gate, retry-aware progress labels, resume hints) with assistance from **Claude Code** (agent). \
   2.26.0 architecture-refactor execution (fallback stack deletion, 10 correctness fixes, four-pipeline unification, lossless translation rejoin, dead-code sweep) with assistance from **GLM-5.3-Flash** (agent, OpenCode). \
-  2.27.0 litellm migration (llm-api-engine removal, per-call HTTP handler, real token usage) with assistance from **GLM-5.3-Flash** (agent, OpenCode).
+  2.27.0 litellm migration (llm-api-engine removal, per-call HTTP handler, real token usage) with assistance from **GLM-5.3-Flash** (agent, OpenCode). \
+  2.28.0 preflight gate & retry visibility ported onto the refactored pipelines; providers.yml resolved independently of the working directory with assistance from **Claude Code** (agent).

@@ -9,7 +9,8 @@ Ask LLM is a modern command-line tool for calling multiple LLM APIs. It is built
 - **Translate** — Translate Markdown, text, and Jupyter notebooks with intelligent chunking.
 - **Batch** — Process multiple tasks across one or more models concurrently.
 - **Paper** — Explain academic papers section by section using configurable prompts.
-- **Format** — Normalize Markdown heading levels using an LLM.
+- **Format** — Normalize Markdown heading levels or body text using an LLM.
+- **Diagnose** — Summarize `--report` execution reports and highlight failure patterns.
 - **Config** — Manage providers, test connections, and initialize configuration files.
 
 ## Installation

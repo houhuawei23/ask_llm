@@ -87,7 +87,7 @@ Supported `ASK_LLM_*` variables include:
 | `ASK_LLM_DEFAULT_PROVIDER` | `default_provider` |
 | `ASK_LLM_DEFAULT_MODEL` | `default_model` |
 | `ASK_LLM_TRANSLATION_TARGET_LANGUAGE` | `translation.target_language` |
-| `ASK_LLM_TRANSLATION_THREADS` | `translation.threads` |
+| `ASK_LLM_TRANSLATION_THREADS` | `translation.max_concurrent_api_calls` |
 | `ASK_LLM_TRANSLATION_MAX_CHUNK_TOKENS` | `translation.max_chunk_tokens` |
 | `ASK_LLM_BATCH_THREADS` | `batch.threads` |
 | `ASK_LLM_BATCH_RETRIES` | `batch.retries` |

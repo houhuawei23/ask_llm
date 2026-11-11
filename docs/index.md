@@ -15,7 +15,7 @@ hero:
 
 features:
   - title: Multiple Providers
-    details: Supports OpenAI-compatible APIs including DeepSeek, Qwen, and more via llm-engine.
+    details: Supports OpenAI-compatible APIs including DeepSeek, Qwen, Kimi, and local Ollama via litellm.
   - title: Interactive Chat
     details: Multi-turn conversations with shell command execution, history search, and meta commands.
   - title: Translation
@@ -25,7 +25,7 @@ features:
   - title: Batch Processing
     details: Run the same prompt across multiple inputs or models concurrently with retry logic.
   - title: Markdown Formatting
-    details: Use LLMs to normalize Markdown heading levels across files and directories.
+    details: Use LLMs to normalize Markdown heading levels or body text across files and directories, with dry-run cost estimates and checkpoints.
 ---
 
 ## Quick Start
@@ -33,11 +33,10 @@ features:
 Install and configure Ask LLM in minutes:
 
 ```bash
-# Install dependencies
-pip install -r requirements.txt
+# Install from source
 pip install -e .
 
-# Create a configuration file
+# Create a configuration file (default_config.yml + providers.yml in ~/.config/ask_llm/)
 ask-llm config init
 
 # Edit the file with your API keys, then verify

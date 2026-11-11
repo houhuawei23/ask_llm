@@ -55,7 +55,7 @@ Ruff 是一个快速的 Python linter 和代码格式化工具，替代了 flake
 ruff check src/ask_llm/
 
 # 检查特定文件
-ruff check src/ask_llm/cli.py
+ruff check src/ask_llm/cli/app.py
 
 # 自动修复可修复的问题
 ruff check --fix src/ask_llm/
@@ -74,7 +74,7 @@ ruff format src/ask_llm/
 ruff format --check src/ask_llm/
 
 # 格式化特定文件
-ruff format src/ask_llm/cli.py
+ruff format src/ask_llm/cli/app.py
 ```
 
 #### 常用命令组合
@@ -89,14 +89,16 @@ ruff check src/ask_llm/
 
 #### 配置说明
 
-Ruff 的配置在 `pyproject.toml` 的 `[tool.ruff]` 部分：
+Ruff 的配置在 `pyproject.toml` 的 `[tool.ruff]` / `[tool.ruff.lint]` 部分：
 
 ```toml
 [tool.ruff]
 line-length = 100
-target-version = "py38"
+target-version = "py310"
+
+[tool.ruff.lint]
 select = ["E", "F", "I", "N", "W", "UP", "B", "C4", "SIM", "ARG", "PIE", "T20", "PT", "Q", "RUF"]
-ignore = ["E501", "B008", "ARG001", "ARG002"]
+ignore = ["E501", "B008", "ARG001", "ARG002", "RUF003"]
 ```
 
 ### MyPy - 类型检查
@@ -110,7 +112,7 @@ MyPy 用于静态类型检查，确保类型注解的正确性。
 mypy src/ask_llm/
 
 # 检查特定文件
-mypy src/ask_llm/cli.py
+mypy src/ask_llm/cli/app.py
 
 # 显示详细的错误信息
 mypy --show-error-codes src/ask_llm/
@@ -147,7 +149,7 @@ Pydocstyle 检查文档字符串是否符合规范（Google 风格）。
 pydocstyle src/ask_llm/
 
 # 检查特定文件
-pydocstyle src/ask_llm/cli.py
+pydocstyle src/ask_llm/cli/app.py
 
 # 显示源代码
 pydocstyle --source src/ask_llm/
@@ -182,7 +184,7 @@ Bandit 扫描 Python 代码中的安全漏洞。
 bandit -r src/ask_llm/
 
 # 扫描特定文件
-bandit src/ask_llm/cli.py
+bandit src/ask_llm/cli/app.py
 
 # 生成 JSON 报告
 bandit -r src/ask_llm/ -f json -o bandit-report.json
@@ -232,8 +234,8 @@ Safety 检查已安装的 Python 包是否存在已知的安全漏洞。
 # 检查当前环境的依赖
 safety check
 
-# 检查 requirements 文件
-safety check --file requirements.txt
+# 检查当前环境安装的依赖（依赖清单在 pyproject.toml）
+safety check
 
 # 检查并显示详细信息
 safety check --full-report

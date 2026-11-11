@@ -3,7 +3,7 @@
 > **评审视角**：数据处理领域专家 × Python 架构师 / 系统设计师
 > **评审对象**：ask-llm v2.19.0（`src/` 18,419 行，测试 52 文件）
 > **评审日期**：2026-07-19
-> **与 V1 的关系**：本文 **取代** `docs/ARCHITECTURE_REVIEW.md` 作为"当前状态"的权威判断。
+> **与 V1 的关系**：本文 **取代** V1 评审（2026-07-13，文件已随 archive 一并删除）作为"当前状态"的权威判断。
 > V1（2026-07-13）提出的 P0–P4 重构 **已全部落地**（见 §1.1），其 §0–§11 + P-进度块作为历史
 > 保留。本文聚焦 **v2.19.0 之上仍未解决的结构性与数据正确性问题**，并给出第二轮重构计划 R0–R4。
 >
@@ -668,6 +668,10 @@ format 与 batch 走同一引擎的 grep 不变量；增量 checkpoint 中断回
 ## 11. 附录
 
 ### 11.1 关键 file:line 索引（当前 v2.19.0）
+
+> **注（v2.28.0 时点）**：本节索引反映评审当时的代码位置，行号已随多轮重构漂移；
+> 其中 `retry_policy.py`、`markdown_token_splitter.py`、`core/batch.py`（shim）等文件
+> 已在 v2.26.0/v2.27.0 删除。各条目对应的"问题是否仍然存在"以当前源码为准。
 - **数据主干**：`binary_splitter.py:62-64`（D1 fits）、`:105-124`（D3 frontmatter 忽略）、
   `token_counter.py:53-65`（ENCODING_MAP）+ `:254-256`（安全系数仅此一处）、
   `markdown_token_splitter.py:33,39`（D2 prompt_overhead=0）、`chunk_balance.py:15-56`（D4 翻译重切）、
@@ -694,10 +698,10 @@ format 与 batch 走同一引擎的 grep 不变量；增量 checkpoint 中断回
 全 None、`md_body_formatter.py:449`、`get_config()` 零调用、`presentation.py` 不存在）。
 
 ### 11.3 相关文档
-- `docs/ARCHITECTURE_REVIEW.md`：V1（2026-07-13），P0–P4 历史，**被本文取代为"当前状态"权威**。
+- V1 评审（2026-07-13，P0–P4 历史）：**被本文取代为"当前状态"权威**，文件已删除。
 - `AGENTS.md`：架构约定，**需刷新**（R4）。
-- `CHANGELOG.md`：v2.16–v2.19 重构脉络。
-- `docs/implementation_status.md`、`docs/REFACTOR_PLAN.md`：**过时，建议归档/删除**（R4）。
+- `CHANGELOG.md`：v2.16–v2.28 重构脉络。
+- 旧版 `implementation_status.md`、`REFACTOR_PLAN.md`：过时，**已删除**（R4 已落地）。
 
 ## 12. 附注：2026-09 litellm 迁移（v2.27.0）
 
@@ -714,3 +718,14 @@ format 与 batch 走同一引擎的 grep 不变量；增量 checkpoint 中断回
   `core/error_keywords.py` 的关键词分类无需任何改动。
 
 详见 `CHANGELOG.md` 2.27.0。
+
+## 13. 附注：v2.26.0 / v2.28.0 后的增量状态
+
+- **fallback 栈已删除（v2.26.0）**：本文 §5/§7 中关于 `FallbackPolicy` / fallback 链与
+  四协作者拆分的讨论已成历史——2.26.0 将整条 fallback 栈从代码中结构性移除，当前源码已无
+  任何 fallback 符号。R 计划中的对应条目随之关闭。
+- **preflight 门控已移植（v2.28.0）**：2.25.0 的"运行前 API 预检 + 重试全程可见"在重构后
+  重新落到四管线骨架上，探测逻辑收敛在 `utils/preflight.py`（batch 校验与 CLI 预检共用），
+  providers.yml 的解析不再依赖工作目录（`utils/path_resolver.py`）。
+- **仍开放**：`FormatService` 返回 `None`/`RunStats`（无结构化 SessionResult）的 R 计划条目
+  在 v2.28.0 时点仍未落地。

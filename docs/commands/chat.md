@@ -34,7 +34,8 @@ While in chat mode, type any of the following commands:
 | `/models` | List models for the current provider |
 | `/model <name>` | Switch to a different model |
 | `/history` | Show conversation history summary |
-| `/save <file>` | Save history to a JSON file |
+| `/save <file>` | Save the session (history + provider/model) to a file |
+| `/resume <file>` | Resume a session saved with `/save` |
 | `/search <pattern>` | Search message history |
 | `/export <file> [json\|md\|txt]` | Export history |
 | `/clear` | Clear conversation history |

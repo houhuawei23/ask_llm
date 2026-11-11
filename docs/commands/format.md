@@ -36,7 +36,14 @@ ask-llm format [FILES...] [OPTIONS]
 | `--body-concurrency` | | Concurrent API calls per file for body chunks (body only) |
 | `--prompt` | `-p` | Prompt template file (supports `@` prefix) |
 | `--recursive` / `--no-recursive` | | Recurse into subdirectories (default: recursive) |
+| `--max-depth` | `-d` | Max recursion depth for directories |
 | `--workers` | `-j` | Parallel file workers (default: based on CPU count) |
+| `--retries` | `-r` | Max retries per chunk/batch |
+| `--retry-delay` | | Initial retry delay in seconds |
+| `--retry-delay-max` | | Maximum retry delay in seconds |
+| `--resume` | `-R` | Resume from a checkpoint file |
+| `--no-preflight` | | Skip the pre-run API health check (also `general.preflight_check: false`) |
+| `--dry-run` | `-n` | Estimate chunks/requests/cost without API calls |
 
 ## Format Types
 
@@ -81,4 +88,10 @@ ask-llm format doc.md -p @prompts/custom-heading-format.md
 
 # Body format with custom chunk size and concurrency
 ask-llm format long_doc.md --type body --body-max-chunk-tokens 3000 --body-concurrency 8
+
+# Estimate cost before running
+ask-llm format doc.md --dry-run
+
+# Resume an interrupted run
+ask-llm format doc.md --resume
 ```

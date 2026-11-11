@@ -22,9 +22,13 @@ ask-llm paper -i <PATH> [OPTIONS]
 | `--force` | `-f` | Overwrite existing `explain/*.md` files |
 | `--metadata` | | Include token/latency metadata in each output file |
 | `--concurrency` | `-j` | Parallel LLM calls (default: `paper.concurrency` in config) |
+| `--retries` | | Max retries per failed job (default: `paper.retries` in config) |
 | `--dry-run` | `-n` | Show detected sections and token estimates without making API calls |
 | `--resume` | | Skip sections whose output already exists |
 | `--pipeline` | | Path to `paper-explain-pipeline.yml` |
+| `--no-preflight` | | Skip the pre-run API health check (also `general.preflight_check: false`) |
+| `--report` | | Export a structured execution report (JSON) to the given path |
+| `--skip-api-key-check` | | Skip API key presence check |
 | `--providers-pricing` | | Path to `providers.yml` for cost estimates |
 
 ## Examples

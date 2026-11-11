@@ -31,13 +31,18 @@ ask-llm trans [FILES...] [OPTIONS]
 | `--model` | `-m` | Model name to use |
 | `--force` | `-f` | Overwrite existing output file |
 | `--preserve-format` / `--no-preserve-format` | | Preserve original formatting (default: preserve) |
-| `--stream` | | Stream translation progress to console |
+| `--stream` | | Stream translation progress to console (progress bars only) |
+| `--stream-api` / `--no-stream-api` | | Use streaming API calls; disable for higher batch throughput (default: stream) |
 | `--prompt` | `-p` | Path to prompt template file (supports `@` prefix for project-relative paths) |
 | `--providers-pricing` | | Path to `providers.yml` for cost estimates |
 | `--no-balance-chunks` | | Disable token-based chunk rebalancing |
 | `--max-chunk-tokens` | | Max estimated body tokens per chunk after rebalance |
 | `--skip-api-key-check` | | Skip API key presence check |
 | `--glossary` | `-g` | Path to glossary file (YAML map or JSONL `{src,tgt}`) |
+| `--resume` | | Resume translation from per-file checkpoints (checkpoints live next to each output file; no value taken) |
+| `--dry-run` | `-n` | Estimate chunks, tokens and cost without any API call |
+| `--no-preflight` | | Skip the pre-run API health check (also `general.preflight_check: false`) |
+| `--report` | | Export a structured execution report (JSON) to the given path |
 
 ## Examples
 
@@ -59,4 +64,13 @@ ask-llm trans paper.md -p @prompts/tech-paper-trans.md
 
 # Target language and threads
 ask-llm trans file.txt -t en -s zh --threads 10
+
+# Estimate cost before running
+ask-llm trans paper.md --dry-run
+
+# Resume after an interruption
+ask-llm trans paper.md --resume
+
+# Export an execution report for `ask-llm diagnose`
+ask-llm trans paper.md --report trans_report.json
 ```

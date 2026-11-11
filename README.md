@@ -1,4 +1,4 @@
-# Ask LLM v2.24.0
+# Ask LLM v2.28.0
 
 A modern command-line tool for calling multiple LLM APIs (DeepSeek, Qwen, etc.) with an elegant interface.
 
@@ -36,10 +36,10 @@ pip install -e ".[dev]"
 ### Configuration
 
 ```bash
-# Create default_config.yml template
+# Create default_config.yml + providers.yml (in ~/.config/ask_llm/)
 ask-llm config init
 
-# Edit default_config.yml with your API keys (use ${VAR} for environment variables)
+# Edit providers.yml / default_config.yml with your API keys (use ${VAR} for environment variables)
 # Config priority: CLI args > env vars (ASK_LLM_*) > user config > package default
 # Config is searched in: --config > ./default_config.yml > ~/.config/ask_llm/ > /etc/ask_llm/
 # Then verify
@@ -116,7 +116,7 @@ ask-llm batch config.yml --log-format json
 | `ask-llm ask --dry-run`         | Preview prompt and token estimate (no API call)                           |
 | `ask-llm ask --max-tokens`      | Cap completion tokens (2.25)                                              |
 | `ask-llm chat`                  | Start interactive chat                                                    |
-| `ask-llm chat /save`            | Save a chat session, resumable with `--resume` (2.24)                     |
+| `ask-llm chat /save` + `/resume` | Save a chat session (history + provider/model) and resume it later (2.24) |
 | `ask-llm chat /search`          | Search message history                                                    |
 | `ask-llm chat /export`          | Export conversation to JSON/Markdown/TXT                                  |
 | `ask-llm trans [FILES...]`      | Translate files (supports directory and glob)                             |
@@ -200,20 +200,19 @@ ask_llm/
 │   └── utils/            # Utilities
 ├── tests/                # Tests
 ├── docs/                 # Documentation
-└── default_config.yml    # Unified configuration (run `ask-llm config init` to create)
+└── default_config.yml    # Created by `ask-llm config init` in ~/.config/ask_llm/ (not in repo)
 ```
 
 ### Batch, translation, and paper internals
 
 - `ask_llm.config.cli_session` — shared config load (`ConfigLoader` + `set_config`), `ConfigManager`, CLI overrides, API key gate, pricing hint, and `bootstrap_command()` used by `trans`, `paper`, and `batch`.
-- `ask_llm.core.global_batch_runner` — `run_global_batch_tasks` creates `GlobalBatchProcessor` and runs `process_global_tasks` (optional worker clamp vs. task count for paper).
+- `ask_llm.core.command_runner` — `run_global_batch_tasks` creates `GlobalBatchProcessor` (in `core/batch_processor.py`) and runs `process_global_tasks` (optional worker clamp vs. task count for paper).
 - `ask_llm.core.command_runner` — `run_with_checkpoint` shared checkpoint lifecycle (resume filter → run → merge → save → unlink on clean success) for `batch` and `trans`.
 - `ask_llm.core.markdown_structure` — single-pass Markdown parser (fence ranges, frontmatter, heading spans) consumed by splitting and formatting.
 - `ask_llm.core.binary_splitter` — budget-pluggable Markdown splitter (`TokenBudget` with `prompt_overhead`); `MarkdownTokenSplitter` is a thin compat wrapper.
 - `ask_llm.core.chunked_llm_job` — shared orchestration base for `HeadingFormatter` / `BodyFormatter` (prompt loading, runner wiring, checkpoint save/resume).
 - `ask_llm.utils.engine_facade` — facade over the litellm-backed adapter (`ask_llm.core.provider_adapter`; `create_engine_adapter`, `load_engine_providers_config`). litellm is imported lazily and only there.
-- `ask_llm.core.tasks.builders` — factories such as `build_paper_explain_task` for typed `BatchTask` construction.
-- `BatchTask.task_kind` — `translation_chunk` or `paper_explain`; legacy `paper_mode=True` still maps to `paper_explain`.
+- `BatchTask.task_kind` — `"translation"` or `"paper_explain"` (see `core/batch_models.py`); `paper` builds its tasks directly in `services/paper_service.py`.
 - `ask_llm.services.translation_service` — aggregator; per-file work lives in `text_file_translator` and `notebook_file_translator` collaborators.
 
 ## Development
@@ -248,14 +247,15 @@ ruff format src/ask_llm
 
 ## Documentation
 
-See [docs/README_ask_llm.md](docs/README_ask_llm.md) for detailed documentation.
+See [docs/index.md](docs/index.md) and [docs/commands/](docs/commands/index.md) for detailed documentation; [AGENTS.md](AGENTS.md) is the authoritative architecture map.
 
 ## Contributors
 
 - Designed and implemented with assistance from **kimi-code** (agent) and **kimi-k2.7** (model). \
   2.20.0 review & refactor with assistance from **ZCode** (agent) and **GLM-5.3** (model). \
   2.21.0 bug fixes & consolidation with assistance from **ZCode** (agent) and **GLM-5.3** (model). \
-  2.22.0 correctness & dead-code sweep with assistance from **ZCode** (agent) and **GLM-5.3** (model).
+  2.22.0 correctness & dead-code sweep with assistance from **ZCode** (agent) and **GLM-5.3** (model). \
+  2.27.0 litellm migration & 2.28.0 preflight-gate port with assistance from **Claude Code** (agent) and **GLM-5.3** (model).
 
 ## License
 

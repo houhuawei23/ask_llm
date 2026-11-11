@@ -15,8 +15,7 @@ ask_llm/
 │   ├── unit/
 │   └── integration/
 ├── docs/                 # Documentation
-├── pyproject.toml        # Project configuration
-└── requirements.txt      # Runtime dependencies
+└── pyproject.toml        # Project configuration & dependencies
 ```
 
 ## Running Tests

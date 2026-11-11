@@ -25,7 +25,14 @@ ask-llm batch <CONFIG_FILE> [OPTIONS]
 | `--config` | `-c` | Configuration file path |
 | `--separate-files` | | Save results in separate files per model |
 | `--split` | | Split results into separate files (one per task, content only) |
-| `--skip-api-key-check` | | Skip API key presence check |
+| `--force` | | Overwrite existing output files when exporting results |
+| `--dry-run` | `-n` | Estimate requests, tokens and cost without any API call (requires models in the batch YAML) |
+| `--providers-pricing` | | Path to `providers.yml` for cost estimates |
+| `--skip-validation` | | Skip the provider/model connection tests before running |
+| `--verbose` | | Enable verbose output with detailed API call information |
+| `--skip-api-key-check` | | Skip API key presence check (not recommended) |
+| `--resume` | `-R` | Resume from a checkpoint file (auto-generated if omitted) |
+| `--report` | | Export a structured execution report (JSON) to the given path |
 
 ## Configuration Formats
 
@@ -73,4 +80,10 @@ ask-llm batch config.yml --threads 10 --retries 5
 
 # Separate files per model
 ask-llm batch config.yml --separate-files -o results/
+
+# Estimate cost before running
+ask-llm batch config.yml --dry-run
+
+# Resume after an interruption
+ask-llm batch config.yml --resume
 ```
