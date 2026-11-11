@@ -24,7 +24,7 @@ from ask_llm.core.format_checkpoint import (
 )
 from ask_llm.core.markdown_structure import MarkdownStructure
 from ask_llm.core.models import RequestMetadata
-from ask_llm.core.processor import RequestProcessor
+from ask_llm.engine.processor import RequestProcessor
 from ask_llm.core.text_splitter import TextChunk, join_chunks_position_aware
 from ask_llm.utils.token_counter import TokenCounter
 

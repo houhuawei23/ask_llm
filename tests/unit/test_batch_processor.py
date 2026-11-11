@@ -10,14 +10,14 @@ import pytest
 from ask_llm.core.batch_models import BatchResult, BatchTask, ModelConfig, TaskStatus
 from ask_llm.core.batch_processor import GlobalBatchProcessor
 from ask_llm.config.models import ProviderConfig
-from ask_llm.core.provider_manager import build_provider_cache
+from ask_llm.engine.provider_manager import build_provider_cache
 from ask_llm.config.unified_config import RateLimitConfig
-from ask_llm.core.error_keywords import ErrorCategory
+from ask_llm.engine.error_keywords import ErrorCategory
 
 
 @pytest.fixture(autouse=True)
 def _patch_paper_timeout():
-    with patch("ask_llm.core.task_executor.paper_request_timeout_seconds", return_value=600.0):
+    with patch("ask_llm.engine.task_executor.paper_request_timeout_seconds", return_value=600.0):
         yield
 
 
@@ -51,7 +51,7 @@ def _patch_token_helpers():
 def _patch_rate_limiter():
     limiter = MagicMock()
     limiter.acquire.return_value = True
-    return patch("ask_llm.core.task_executor.get_global_rate_limiter", return_value=limiter)
+    return patch("ask_llm.engine.task_executor.get_global_rate_limiter", return_value=limiter)
 
 
 def _escalate(processor, task, provider_cache, *, max_retries):
@@ -87,7 +87,7 @@ def test_primary_succeeds():
     with (
         _patch_rate_limiter(),
         _patch_token_helpers(),
-        patch("ask_llm.core.task_executor.RequestProcessor") as mock_rp,
+        patch("ask_llm.engine.task_executor.RequestProcessor") as mock_rp,
     ):
         called = []
 
@@ -122,7 +122,7 @@ def test_all_retries_fail_returns_failed():
     with (
         _patch_rate_limiter(),
         _patch_token_helpers(),
-        patch("ask_llm.core.task_executor.RequestProcessor") as mock_rp,
+        patch("ask_llm.engine.task_executor.RequestProcessor") as mock_rp,
     ):
         called = []
 
@@ -167,7 +167,7 @@ def test_single_config_retries_same_provider_within_budget():
     with (
         _patch_rate_limiter(),
         _patch_token_helpers(),
-        patch("ask_llm.core.task_executor.RequestProcessor") as mock_rp,
+        patch("ask_llm.engine.task_executor.RequestProcessor") as mock_rp,
     ):
         called = []
 
@@ -196,7 +196,7 @@ def test_primary_failure_returns_failed_result():
     with (
         _patch_rate_limiter(),
         _patch_token_helpers(),
-        patch("ask_llm.core.task_executor.RequestProcessor") as mock_rp,
+        patch("ask_llm.engine.task_executor.RequestProcessor") as mock_rp,
     ):
 
         def side_effect(provider):
@@ -223,7 +223,7 @@ def test_authentication_error_is_terminal_single_attempt():
     with (
         _patch_rate_limiter(),
         _patch_token_helpers(),
-        patch("ask_llm.core.task_executor.RequestProcessor") as mock_rp,
+        patch("ask_llm.engine.task_executor.RequestProcessor") as mock_rp,
     ):
         called = []
 
@@ -299,11 +299,11 @@ def test_process_global_tasks_creates_per_worker_progress_bars():
         return add_task_counter["n"]  # unique TaskID per bar
 
     with (
-        patch("ask_llm.core.progress_presenter.Progress") as mock_progress_cls,
+        patch("ask_llm.engine.progress_presenter.Progress") as mock_progress_cls,
         patch("ask_llm.utils.provider_cache.create_engine_adapter", return_value=primary),
         _patch_rate_limiter() as limiter_patch,
         _patch_token_helpers(),
-        patch("ask_llm.core.task_executor.RequestProcessor") as mock_rp,
+        patch("ask_llm.engine.task_executor.RequestProcessor") as mock_rp,
     ):
         limiter_patch.return_value.burst_for.return_value = 100  # cap == max_workers (4)
         progress_instance = MagicMock()
@@ -351,11 +351,11 @@ def test_process_global_tasks_bounded_calls():
     call_counter = {"n": 0}
 
     with (
-        patch("ask_llm.core.progress_presenter.Progress"),
+        patch("ask_llm.engine.progress_presenter.Progress"),
         patch("ask_llm.utils.provider_cache.create_engine_adapter", return_value=primary),
         _patch_rate_limiter() as limiter_patch,
         _patch_token_helpers(),
-        patch("ask_llm.core.task_executor.RequestProcessor") as mock_rp,
+        patch("ask_llm.engine.task_executor.RequestProcessor") as mock_rp,
     ):
         limiter_patch.return_value.burst_for.return_value = 100
 
@@ -412,7 +412,7 @@ class TestAudit33LanePools:
         }
 
         with (
-            patch("ask_llm.core.progress_presenter.Progress"),
+            patch("ask_llm.engine.progress_presenter.Progress"),
             patch(
                 "ask_llm.utils.provider_cache.create_engine_adapter",
                 side_effect=lambda cfg, **kw: providers[f"{cfg.api_provider}/{cfg.models[0]}"],
@@ -420,7 +420,7 @@ class TestAudit33LanePools:
             patch("ask_llm.core.batch_processor.get_global_rate_limiter") as lane_limiter,
             _patch_rate_limiter() as exec_limiter,
             _patch_token_helpers(),
-            patch("ask_llm.core.task_executor.RequestProcessor") as mock_rp,
+            patch("ask_llm.engine.task_executor.RequestProcessor") as mock_rp,
         ):
             lane_limiter.return_value.burst_for.return_value = 100
             exec_limiter.return_value.burst_for.return_value = 100

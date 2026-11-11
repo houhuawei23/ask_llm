@@ -7,7 +7,7 @@ Every provider adapter enters ask_llm through this module:
 - :func:`load_engine_providers_config` — the ``providers.yml`` catalog used as
   the base_url fallback source, returning ``{}`` on any failure.
 
-The adapter itself lives in :mod:`ask_llm.core.provider_adapter`;
+The adapter itself lives in :mod:`ask_llm.engine.provider_adapter`;
 ``litellm`` is imported lazily and only there.
 """
 
@@ -23,7 +23,7 @@ from ask_llm.config.providers_catalog import (
     runtime_providers_yml_paths,
 )
 from ask_llm.core.protocols import LLMProviderProtocol
-from ask_llm.core.provider_adapter import LiteLLMProviderAdapter
+from ask_llm.engine.provider_adapter import LiteLLMProviderAdapter
 
 __all__ = ["create_engine_adapter", "load_engine_providers_config"]
 

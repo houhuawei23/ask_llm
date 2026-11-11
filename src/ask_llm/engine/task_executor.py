@@ -21,16 +21,16 @@ from rich.progress import Progress, TaskID
 
 from ask_llm.config.context import get_config_or_none
 from ask_llm.core.batch_models import BatchResult, BatchTask, ModelConfig, TaskStatus
-from ask_llm.core.error_keywords import (
+from ask_llm.engine.error_keywords import (
     ErrorCategory,
     classify_error_message,
     is_retryable_error,
 )
 from ask_llm.core.models import RequestMetadata
-from ask_llm.core.processor import RequestProcessor
+from ask_llm.engine.processor import RequestProcessor
 from ask_llm.core.protocols import LLMProviderProtocol
-from ask_llm.core.stream_collector import stream_and_collect
-from ask_llm.core.telemetry import LogContext, bind_context
+from ask_llm.engine.stream_collector import stream_and_collect
+from ask_llm.engine.telemetry import LogContext, bind_context
 from ask_llm.utils.preflight import shorten_message
 from ask_llm.utils.rate_limiter import GlobalRateLimiter, get_global_rate_limiter
 from ask_llm.utils.token_counter import TokenCounter

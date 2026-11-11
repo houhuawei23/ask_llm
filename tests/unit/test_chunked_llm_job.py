@@ -14,7 +14,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from ask_llm.core.chunked_llm_job import ChunkedLLMJob
-from ask_llm.core.concurrent import RunMetrics
+from ask_llm.engine.concurrent import RunMetrics
 from ask_llm.core.format_checkpoint import (
     CHECKPOINT_VERSION,
     FailedChunkInfo,

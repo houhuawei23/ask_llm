@@ -6,7 +6,7 @@ from unittest.mock import MagicMock, patch
 
 from ask_llm.core.batch_models import ModelConfig
 from ask_llm.core.protocols import ReasoningChunk
-from ask_llm.core.stream_collector import stream_and_collect
+from ask_llm.engine.stream_collector import stream_and_collect
 
 
 def _config() -> ModelConfig:
@@ -15,7 +15,7 @@ def _config() -> ModelConfig:
 
 def test_plain_text_stream_is_concatenated_and_counted():
     # Force the word-count fallback (no tiktoken encoding) for determinism.
-    with patch("ask_llm.core.stream_collector.TokenCounter.get_encoding", return_value=None):
+    with patch("ask_llm.engine.stream_collector.TokenCounter.get_encoding", return_value=None):
         response, reasoning, tokens, latency = stream_and_collect(
             iter(["hello", " world"]),
             _config(),
@@ -34,7 +34,7 @@ def test_reasoning_stream_separates_content_and_reasoning():
         ReasoningChunk(content="answer", reasoning="because"),
         ReasoningChunk(content=" done", reasoning=" so"),
     ]
-    with patch("ask_llm.core.stream_collector.TokenCounter.get_encoding", return_value=None):
+    with patch("ask_llm.engine.stream_collector.TokenCounter.get_encoding", return_value=None):
         response, reasoning, tokens, _latency = stream_and_collect(
             iter(chunks),
             _config(),
@@ -51,8 +51,8 @@ def test_reasoning_stream_separates_content_and_reasoning():
 def test_progress_updates_are_throttled():
     progress = MagicMock()
     with (
-        patch("ask_llm.core.stream_collector.TokenCounter.get_encoding", return_value=None),
-        patch("ask_llm.core.stream_collector.PROGRESS_UPDATE_INTERVAL", 0.0),
+        patch("ask_llm.engine.stream_collector.TokenCounter.get_encoding", return_value=None),
+        patch("ask_llm.engine.stream_collector.PROGRESS_UPDATE_INTERVAL", 0.0),
     ):
         stream_and_collect(
             iter(["a", "b", "c"]),

@@ -10,7 +10,7 @@ from dataclasses import dataclass
 
 import pytest
 
-from ask_llm.core.concurrent import (
+from ask_llm.engine.concurrent import (
     BoundedRetryRunner,
     RunMetrics,
     exponential_backoff_seconds,
@@ -414,7 +414,7 @@ def test_retry_heap_tolerates_identical_due_times(monkeypatch):
             return 1000.0
         return 1200.0
 
-    monkeypatch.setattr("ask_llm.core.concurrent.time.monotonic", frozen_then_jump)
+    monkeypatch.setattr("ask_llm.engine.concurrent.time.monotonic", frozen_then_jump)
     barrier = threading.Barrier(2)
     attempts: dict[int, int] = {}
 

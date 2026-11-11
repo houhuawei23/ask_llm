@@ -2,7 +2,7 @@
 
 import pytest
 
-from ask_llm.core.error_keywords import is_retryable_error
+from ask_llm.engine.error_keywords import is_retryable_error
 
 
 class TestRetryableErrors:

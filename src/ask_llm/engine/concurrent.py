@@ -24,7 +24,7 @@ from typing import Any, Generic, TypeVar
 
 from loguru import logger
 
-from ask_llm.core.error_keywords import is_retryable_error as error_keywords_is_retryable
+from ask_llm.engine.error_keywords import is_retryable_error as error_keywords_is_retryable
 
 TTask = TypeVar("TTask")
 TResult = TypeVar("TResult")

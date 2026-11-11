@@ -21,7 +21,7 @@ from ask_llm.core.format_checkpoint import (
 from ask_llm.core.markdown_structure import (
     MarkdownStructure,
 )
-from ask_llm.core.processor import RequestProcessor
+from ask_llm.engine.processor import RequestProcessor
 
 
 @dataclass(frozen=True)

@@ -1,4 +1,4 @@
-"""Unit tests for ask_llm.core.provider_adapter (the litellm-backed adapter).
+"""Unit tests for ask_llm.engine.provider_adapter (the litellm-backed adapter).
 
 The litellm module handle is stubbed via ``_litellm`` so these tests never
 import litellm (its import costs seconds and fetches a remote cost map).
@@ -17,9 +17,9 @@ import pytest
 from pydantic import SecretStr
 
 from ask_llm.config.models import ProviderConfig
-from ask_llm.core.processor import RequestProcessor
+from ask_llm.engine.processor import RequestProcessor
 from ask_llm.core.protocols import ReasoningChunk, TokenUsage
-from ask_llm.core.provider_adapter import (
+from ask_llm.engine.provider_adapter import (
     LiteLLMProviderAdapter,
     _prompt_requests_json_output,
     litellm_model_string,
@@ -143,7 +143,7 @@ class _CompletionStub:
         return self
 
     def __enter__(self):
-        p = patch("ask_llm.core.provider_adapter._litellm", return_value=self.lit)
+        p = patch("ask_llm.engine.provider_adapter._litellm", return_value=self.lit)
         p.start()
         self._patcher = p
         return self
@@ -421,7 +421,7 @@ def test_stream_request_time_auth_error_is_mapped():
 def test_thinking_disabled_gate():
     # Gates freeze at construction — patch the catalog lookup BEFORE building.
     with patch(
-        "ask_llm.core.provider_adapter._deepseek_model_entry",
+        "ask_llm.engine.provider_adapter._deepseek_model_entry",
         return_value={"name": "m1", "reasoning": False},
     ):
         adapter = make_adapter("deepseek")
@@ -435,7 +435,7 @@ def test_thinking_disabled_gate():
 
 def test_thinking_gate_off_when_reasoning_enabled():
     with patch(
-        "ask_llm.core.provider_adapter._deepseek_model_entry",
+        "ask_llm.engine.provider_adapter._deepseek_model_entry",
         return_value={"name": "m1", "reasoning": True},
     ):
         adapter = make_adapter("deepseek")
@@ -446,7 +446,7 @@ def test_thinking_gate_off_when_reasoning_enabled():
 
 def test_deepseek_gates_never_for_other_providers():
     with patch(
-        "ask_llm.core.provider_adapter._deepseek_model_entry",
+        "ask_llm.engine.provider_adapter._deepseek_model_entry",
         return_value={"name": "m1", "reasoning": False},
     ):
         adapter = make_adapter("siliconflow")
@@ -459,7 +459,7 @@ def test_deepseek_gates_never_for_other_providers():
 
 def test_json_output_gate_positive_prompt():
     with patch(
-        "ask_llm.core.provider_adapter._deepseek_model_entry",
+        "ask_llm.engine.provider_adapter._deepseek_model_entry",
         return_value={
             "name": "m1",
             "functions": {"json_output": True},
@@ -473,7 +473,7 @@ def test_json_output_gate_positive_prompt():
 
 def test_json_output_gate_negated_prompt():
     with patch(
-        "ask_llm.core.provider_adapter._deepseek_model_entry",
+        "ask_llm.engine.provider_adapter._deepseek_model_entry",
         return_value={
             "name": "m1",
             "functions": {"json_output": True},
@@ -487,7 +487,7 @@ def test_json_output_gate_negated_prompt():
 
 def test_json_output_gate_off():
     with patch(
-        "ask_llm.core.provider_adapter._deepseek_model_entry",
+        "ask_llm.engine.provider_adapter._deepseek_model_entry",
         return_value={"name": "m1"},
     ):
         adapter = make_adapter("deepseek")
@@ -635,7 +635,7 @@ def test_litellm_not_imported_by_module():
     # litellm in sys.modules already; only a fresh interpreter proves the
     # adapter module itself keeps the import lazy.
     code = (
-        "import sys, ask_llm.core.provider_adapter; "
+        "import sys, ask_llm.engine.provider_adapter; "
         "assert 'litellm' not in sys.modules, 'litellm imported at module import time'"
     )
     subprocess.run([sys.executable, "-c", code], check=True, capture_output=True, text=True)

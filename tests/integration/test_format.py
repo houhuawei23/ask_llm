@@ -14,7 +14,7 @@ from ask_llm.core.md_heading_formatter import (
     HeadingFormatter,
 )
 from ask_llm.core.models import ProcessingResult, RequestMetadata
-from ask_llm.core.processor import RequestProcessor
+from ask_llm.engine.processor import RequestProcessor
 from ask_llm.core.protocols import LLMProviderProtocol
 
 

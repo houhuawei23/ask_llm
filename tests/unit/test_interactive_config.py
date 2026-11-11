@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from ask_llm.core.chat import ChatSession
+from ask_llm.engine.chat import ChatSession
 from ask_llm.utils.interactive_config import InteractiveConfigHelper
 
 # _save_api_key_to_config does not touch config_manager; None keeps the unit

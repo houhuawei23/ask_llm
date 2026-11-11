@@ -18,7 +18,7 @@ from ask_llm.core.md_heading_formatter import (
     HeadingExtractor,
     HeadingFormatter,
 )
-from ask_llm.core.processor import RequestProcessor
+from ask_llm.engine.processor import RequestProcessor
 from ask_llm.utils.file_handler import FileHandler
 
 # Built-in default matching default_config.yml for library use without set_config.

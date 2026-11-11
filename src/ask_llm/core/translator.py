@@ -89,7 +89,7 @@ class Translator:
         """
         Template with ``{source_lang}`` / ``{target_lang}`` substituted; ``{content}`` unchanged.
 
-        Used by :meth:`create_translation_tasks` so :class:`~ask_llm.core.processor.RequestProcessor`
+        Used by :meth:`create_translation_tasks` so :class:`~ask_llm.engine.processor.RequestProcessor`
         can merge ``task.content`` via ``{content}`` once. Storing a fully expanded prompt here
         would cause :meth:`RequestProcessor.format_prompt` to append the body again.
         """

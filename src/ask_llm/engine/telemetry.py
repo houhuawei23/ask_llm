@@ -2,7 +2,7 @@
 
 Provides request/task log context and helpers for injecting correlation IDs
 into Loguru logs without leaking CLI details into core modules. Error
-classification lives in ``ask_llm.core.error_keywords`` (the single rule
+classification lives in ``ask_llm.engine.error_keywords`` (the single rule
 table); import it from there directly.
 """
 

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from ask_llm.core.chat import ChatSession
+from ask_llm.engine.chat import ChatSession
 from ask_llm.core.models import MessageRole
 from ask_llm.core.protocols import ReasoningChunk
 
@@ -112,7 +112,7 @@ class TestAudit46ShellMetachar:
     """Audit 4.6: !commands with shell metacharacters are rejected, not mangled."""
 
     def test_metachar_detection(self):
-        from ask_llm.core.chat import ChatSession
+        from ask_llm.engine.chat import ChatSession
 
         assert ChatSession._find_unquoted_metachar("echo hi | grep hi") == "|"
         assert ChatSession._find_unquoted_metachar("ls > out.txt") == ">"
@@ -132,7 +132,7 @@ class TestAudit46ShellMetachar:
         provider = FakeProvider()
         session = ChatSession.from_initial_context(provider, model="m1")
 
-        with patch("ask_llm.core.chat.subprocess.run") as run:
+        with patch("ask_llm.engine.chat.subprocess.run") as run:
             session._handle_shell_command("echo bad | pipe")  # rejected
             assert session._last_shell_cmd is None
             session._handle_shell_command("echo good")  # accepted
@@ -150,7 +150,7 @@ class TestAudit46ShellMetachar:
         session = ChatSession.from_initial_context(provider, model="m1")
 
         run = MagicMock()
-        with patch("ask_llm.core.chat.subprocess.run", run):
+        with patch("ask_llm.engine.chat.subprocess.run", run):
             handled = session._handle_shell_command("echo hi | grep hi")
 
         assert handled is True
@@ -164,7 +164,7 @@ class TestAudit46ShellMetachar:
 
         completed = MagicMock(returncode=0, stdout="a|b", stderr="")
         run = MagicMock(return_value=completed)
-        with patch("ask_llm.core.chat.subprocess.run", run):
+        with patch("ask_llm.engine.chat.subprocess.run", run):
             handled = session._handle_shell_command('grep "a|b" file.txt')
 
         assert handled is True
@@ -207,7 +207,7 @@ class TestAudit54SessionEnhancements:
         assert fresh.history.messages[-1].content == "echo first question"
 
     def test_history_trims_oldest_round_over_budget(self, monkeypatch):
-        from ask_llm.core.chat import ChatSession
+        from ask_llm.engine.chat import ChatSession
 
         session = self._session()
         monkeypatch.setattr(ChatSession, "MAX_HISTORY_TOKENS", 30)

@@ -27,7 +27,7 @@ def build_provider_cache(
     shared ConfigManager inside worker threads.
     """
     # Local import to avoid a circular dependency at module load time.
-    from ask_llm.core.task_executor import paper_request_timeout_seconds
+    from ask_llm.engine.task_executor import paper_request_timeout_seconds
 
     cache: dict[str, LLMProviderProtocol] = {}
     seen: set[str] = set()

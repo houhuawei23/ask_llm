@@ -2,7 +2,7 @@
 
 The adapter mirrors the llm-engine sync-path behavior ask_llm was built on —
 flat return values (``str`` / :class:`ReasoningChunk` / iterators), stable error
-message fragments (:mod:`ask_llm.core.error_keywords` classifies by keyword),
+message fragments (:mod:`ask_llm.engine.error_keywords` classifies by keyword),
 the DeepSeek ``thinking`` disable + JSON-mode gates — while delegating
 transport, provider quirks, and ``reasoning_content`` normalization to litellm.
 
@@ -308,7 +308,7 @@ class LiteLLMProviderAdapter:
         Raises:
             ValueError: If neither *prompt* nor *messages* is provided.
             RuntimeError: On API failure — message fragments are stable so
-                :mod:`ask_llm.core.error_keywords` can classify them.
+                :mod:`ask_llm.engine.error_keywords` can classify them.
         """
         return_reasoning = bool(kwargs.pop("return_reasoning", False))
 

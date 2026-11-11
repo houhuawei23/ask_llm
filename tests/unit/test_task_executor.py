@@ -6,8 +6,8 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 from ask_llm.core.batch_models import BatchTask, ModelConfig, TaskStatus
-from ask_llm.core.task_executor import TaskExecutor
-from ask_llm.core.error_keywords import ErrorCategory
+from ask_llm.engine.task_executor import TaskExecutor
+from ask_llm.engine.error_keywords import ErrorCategory
 
 
 def _task() -> BatchTask:
@@ -43,7 +43,7 @@ def test_rate_limit_acquire_timeout_yields_failed_result():
     provider_cache = {"p/m": MagicMock()}
 
     with (
-        patch("ask_llm.core.task_executor.get_global_rate_limiter", return_value=limiter),
+        patch("ask_llm.engine.task_executor.get_global_rate_limiter", return_value=limiter),
         _patch_tokens(),
     ):
         result = executor.try_run_with_config(
@@ -83,7 +83,7 @@ def test_missing_provider_in_cache_yields_failed_result():
     limiter.acquire.return_value = True
 
     with (
-        patch("ask_llm.core.task_executor.get_global_rate_limiter", return_value=limiter),
+        patch("ask_llm.engine.task_executor.get_global_rate_limiter", return_value=limiter),
         _patch_tokens(),
     ):
         result = executor.try_run_with_config(
@@ -132,7 +132,7 @@ class _FakeProvider:
 def _run(executor, provider, retry_count=0, progress=None):
     with (
         patch(
-            "ask_llm.core.task_executor.get_global_rate_limiter",
+            "ask_llm.engine.task_executor.get_global_rate_limiter",
             return_value=MagicMock(acquire_timeout=lambda *a: 1.0, acquire=lambda *a, **k: True),
         ),
         _patch_tokens(),

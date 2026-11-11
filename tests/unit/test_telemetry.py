@@ -2,11 +2,11 @@
 
 import pytest
 
-from ask_llm.core.error_keywords import (
+from ask_llm.engine.error_keywords import (
     ErrorCategory,
     classify_error_message as classify_error,
 )
-from ask_llm.core.telemetry import LogContext, bind_context
+from ask_llm.engine.telemetry import LogContext, bind_context
 
 
 @pytest.mark.parametrize(

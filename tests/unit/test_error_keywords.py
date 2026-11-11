@@ -1,6 +1,6 @@
 """Unit tests for the single error-keyword rule table (P4.8)."""
 
-from ask_llm.core.error_keywords import (
+from ask_llm.engine.error_keywords import (
     ERROR_KEYWORD_RULES,
     ErrorCategory,
     classify_error_message,

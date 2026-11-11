@@ -19,7 +19,7 @@ from typing import Any, TypeVar
 
 from loguru import logger
 
-from ask_llm.core.concurrent import BoundedRetryRunner
+from ask_llm.engine.concurrent import BoundedRetryRunner
 from ask_llm.core.format_checkpoint import (
     CHECKPOINT_VERSION,
     FailedChunkInfo,
@@ -28,7 +28,7 @@ from ask_llm.core.format_checkpoint import (
     compute_format_digest,
     generate_checkpoint_path,
 )
-from ask_llm.core.processor import RequestProcessor
+from ask_llm.engine.processor import RequestProcessor
 from ask_llm.utils.prompt_resolver import load_prompt_template
 
 UnitT = TypeVar("UnitT")

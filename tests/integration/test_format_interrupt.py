@@ -19,7 +19,7 @@ from ask_llm.config.loader import ConfigLoader
 from ask_llm.core.format_checkpoint import FormatCheckpoint
 from ask_llm.core.md_body_formatter import BodyFormatter
 from ask_llm.core.models import ProcessingResult, RequestMetadata
-from ask_llm.core.processor import RequestProcessor
+from ask_llm.engine.processor import RequestProcessor
 from ask_llm.core.protocols import LLMProviderProtocol
 
 _BODY_TEMPLATE = "Format this text: {content}"

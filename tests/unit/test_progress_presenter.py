@@ -4,11 +4,11 @@ from __future__ import annotations
 
 from unittest.mock import MagicMock, patch
 
-from ask_llm.core.progress_presenter import NullProgressPresenter, ProgressPresenter
+from ask_llm.engine.progress_presenter import NullProgressPresenter, ProgressPresenter
 
 
 def test_progress_presenter_creates_one_bar_per_slot():
-    with patch("ask_llm.core.progress_presenter.Progress") as mock_progress_cls:
+    with patch("ask_llm.engine.progress_presenter.Progress") as mock_progress_cls:
         progress = MagicMock()
         progress.add_task.return_value = "task-id"
         mock_progress_cls.return_value = progress
@@ -23,7 +23,7 @@ def test_progress_presenter_creates_one_bar_per_slot():
 
 def test_acquire_relabels_bar_and_release_returns_slot():
     task_meta = {7: (123, 456, "prov/model")}
-    with patch("ask_llm.core.progress_presenter.Progress"):
+    with patch("ask_llm.engine.progress_presenter.Progress"):
         presenter = ProgressPresenter(task_meta=task_meta, num_slots=2)
 
     _progress_task_id, input_tokens, slot_idx = presenter.acquire(7)

@@ -10,7 +10,7 @@ import typer
 from ask_llm.cli.common import paid_command_prelude
 from ask_llm.cli.errors import cli_errors
 from ask_llm.cli.options import ConfigOpt, ModelOpt, ProviderOpt, SkipKeyOpt, TempOpt
-from ask_llm.core.chat import ChatSession
+from ask_llm.engine.chat import ChatSession
 from ask_llm.utils.console import console
 from ask_llm.utils.engine_facade import create_engine_adapter
 from ask_llm.utils.file_handler import FileHandler

@@ -38,7 +38,7 @@ from ask_llm.core.md_heading_formatter import (
     HeadingExtractor,
     HeadingFormatter,
 )
-from ask_llm.core.processor import RequestProcessor
+from ask_llm.engine.processor import RequestProcessor
 from ask_llm.utils.console import console
 from ask_llm.utils.file_handler import FileHandler
 from ask_llm.utils.prompt_resolver import load_prompt_template

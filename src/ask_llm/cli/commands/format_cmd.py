@@ -12,7 +12,7 @@ from ask_llm.cli.errors import cli_errors
 from ask_llm.cli.session import preflight_or_exit
 from ask_llm.config.loader import LoadResult
 from ask_llm.core.constants import MAX_CONCURRENCY
-from ask_llm.core.processor import RequestProcessor
+from ask_llm.engine.processor import RequestProcessor
 from ask_llm.services.format_service import (
     FormatOptions,
     FormatService,
