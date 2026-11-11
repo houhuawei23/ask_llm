@@ -426,7 +426,9 @@ class TestAudit33LanePools:
             exec_limiter.return_value.burst_for.return_value = 100
 
             proc = MagicMock()
-            proc.process.return_value = iter(["ok"])
+            # Fresh iterator per call: a shared one exhausts after the first
+            # task, and empty responses are correctly FAILED since 2.28.1.
+            proc.process.side_effect = lambda *a, **kw: iter(["ok"])
             mock_rp.return_value = proc
 
             results = processor.process_global_tasks(self._two_lane_tasks(), cm)

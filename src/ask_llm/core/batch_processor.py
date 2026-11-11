@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import os
 import signal
 import threading
 from collections.abc import Callable, Mapping
 from typing import TYPE_CHECKING, Any
 
+from loguru import logger
 from rich.progress import Progress, TaskID
 
 if TYPE_CHECKING:
@@ -422,8 +424,18 @@ class GlobalBatchProcessor:
                 ]
                 for thread in lane_threads:
                     thread.start()
-                for thread in lane_threads:
-                    thread.join()
+                try:
+                    for thread in lane_threads:
+                        thread.join()
+                except KeyboardInterrupt:
+                    # First Ctrl-C took the cooperative path (stop_event → drain
+                    # → checkpoint). A second one must actually escape: lane
+                    # executors block interpreter shutdown joining in-flight API
+                    # calls (up to the request timeout), so waiting again would
+                    # defeat the escape hatch. Hard-exit (130 = SIGINT).
+                    presenter.stop()
+                    logger.error("Second interrupt — exiting immediately.")
+                    os._exit(130)
         finally:
             if install_handler and prev_handler is not None:
                 signal.signal(signal.SIGINT, prev_handler)

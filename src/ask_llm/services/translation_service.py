@@ -228,8 +228,9 @@ class TranslationService:
                     result = report_file_failure(file_path, e)
                 self._accumulate(session_result, result)
         else:
-            with ThreadPoolExecutor(max_workers=options.max_parallel_files) as executor:
-                futures: dict[Future, str] = {}
+            executor = ThreadPoolExecutor(max_workers=options.max_parallel_files)
+            futures: dict[Future, str] = {}
+            try:
                 for job in text_jobs:
                     futures[
                         executor.submit(
@@ -264,6 +265,21 @@ class TranslationService:
                     except Exception as e:
                         result = report_file_failure(file_path, e)
                     self._accumulate(session_result, result)
+            except KeyboardInterrupt:
+                # M-robustness: the ``with`` block's shutdown(wait=True) kept the
+                # process alive — and every queued file spending — until the full
+                # batch finished. Cancel everything not yet started; files already
+                # in flight (≤ max_parallel_files) finish their current file.
+                executor.shutdown(wait=False, cancel_futures=True)
+                cancelled = len(futures) - options.max_parallel_files
+                if cancelled > 0:
+                    console.print_warning(
+                        f"Interrupted: cancelled {cancelled} queued file(s); "
+                        f"at most {options.max_parallel_files} in-flight file(s) will finish."
+                    )
+                raise
+            else:
+                executor.shutdown(wait=True)
 
         self._print_session_total(session_result)
         session_result.report = self._build_report(files)

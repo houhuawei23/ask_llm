@@ -50,6 +50,23 @@ def paper_request_timeout_seconds() -> float:
     return float(lr.unified_config.paper.request_timeout_seconds)
 
 
+def _require_nonempty_response(response: str) -> None:
+    """Refuse to reward an empty completion with SUCCESS.
+
+    A model that streams nothing (reasoning exhausting ``max_tokens`` before
+    any content, truncation, provider hiccup) used to be recorded as a
+    successful task and merged into the checkpoint — ``--resume`` then skipped
+    the chunk forever and the export silently kept the original text. Raising
+    routes the attempt through the standard failure/retry path (the message
+    matches the transient ``empty response`` keyword rule).
+    """
+    if not (response or "").strip():
+        raise RuntimeError(
+            "Empty response from model: no content was returned "
+            "(commonly reasoning-token exhaustion or output truncation)"
+        )
+
+
 class RateLimitAcquireTimeoutError(RuntimeError):
     """Acquiring a rate-limit token timed out (audit 3.3).
 
@@ -265,6 +282,7 @@ class TaskExecutor:
             description_prefix,
             return_reasoning=task.return_reasoning,
         )
+        _require_nonempty_response(response)
 
         out_for_count = response
         if reasoning_out:
@@ -357,6 +375,7 @@ class TaskExecutor:
             description_prefix,
             return_reasoning=False,
         )
+        _require_nonempty_response(response)
 
         metadata = self._success_metadata(
             provider,

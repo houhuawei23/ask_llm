@@ -134,6 +134,7 @@ def _rules() -> tuple[KeywordRule, ...]:
         # Transient server/overload signatures without a more specific
         # category. Deliberately BEFORE the wide validation words (M2):
         # "502: invalid upstream response" must be treated as transient.
+        KeywordRule("empty response", u, True),
         KeywordRule("overloaded_error", u, True),
         KeywordRule("overloaded", u, True),
         KeywordRule("temporarily unavailable", u, True),
