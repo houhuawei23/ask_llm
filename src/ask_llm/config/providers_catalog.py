@@ -25,6 +25,7 @@ _RUNTIME_FIELDS = {
     "api_key",
     "default_model",
     "models",
+    "model_options",
     "api_temperature",
     "api_top_p",
     "max_tokens",
@@ -178,18 +179,33 @@ def _load_providers_yml() -> tuple[dict[str, Any], Path | None]:
         if not isinstance(prov_cfg, dict):
             continue
         cleaned = {k: v for k, v in prov_cfg.items() if k in _RUNTIME_FIELDS}
-        # Normalize models list: extract "name" from dict entries
+        # Normalize models list: keep names for compatibility, preserve
+        # api_model/request per model in model_options.
         models = cleaned.get("models")
         if isinstance(models, list):
             model_names = []
+            model_options: dict[str, dict] = {}
             for m in models:
                 if isinstance(m, dict):
                     name = m.get("name")
-                    if name:
-                        model_names.append(name)
+                    if not name:
+                        continue
+                    model_names.append(name)
+                    option: dict[str, Any] = {}
+                    if m.get("api_model"):
+                        option["api_model"] = m["api_model"]
+                    if isinstance(m.get("request"), dict):
+                        option["request"] = m["request"]
+                    if option:
+                        model_options[name] = option
                 elif isinstance(m, str):
                     model_names.append(m)
             cleaned["models"] = model_names
+            if model_options:
+                cleaned["model_options"] = {
+                    **cleaned.get("model_options", {}),
+                    **model_options,
+                }
         if cleaned.get("base_url"):
             cleaned_providers[prov_id] = cleaned
 

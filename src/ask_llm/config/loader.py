@@ -296,6 +296,7 @@ class ConfigLoader:
 
             models = provider_config.get("models", [])
             provider_default_model = provider_config.get("default_model")
+            model_options = dict(provider_config.get("model_options") or {})
 
             if models:
                 model_names = []
@@ -304,6 +305,13 @@ class ConfigLoader:
                         model_name = model.get("name")
                         if model_name:
                             model_names.append(model_name)
+                            option: dict[str, Any] = {}
+                            if model.get("api_model"):
+                                option["api_model"] = model["api_model"]
+                            if isinstance(model.get("request"), dict):
+                                option["request"] = model["request"]
+                            if option:
+                                model_options[model_name] = option
                     elif isinstance(model, str):
                         model_names.append(model)
 
@@ -316,6 +324,8 @@ class ConfigLoader:
                 converted_config["models"] = [provider_default_model]
             else:
                 converted_config["models"] = []
+            if model_options:
+                converted_config["model_options"] = model_options
 
             if not default_provider:
                 default_provider = name

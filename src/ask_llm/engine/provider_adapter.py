@@ -40,6 +40,30 @@ _KIMI_USER_AGENT = "claude-code/1.0.0"
 # Ollama endpoints reject missing keys; the previous engine sent this placeholder.
 _OLLAMA_PLACEHOLDER_KEY = "ollama"
 
+# Native request keys that litellm/OpenAI accepts at the top level.
+_STANDARD_REQUEST_KEYS = {
+    "temperature",
+    "top_p",
+    "max_tokens",
+    "response_format",
+    "tools",
+    "tool_choice",
+    "stop",
+    "logprobs",
+    "top_logprobs",
+    "user",
+    "presence_penalty",
+    "frequency_penalty",
+    "seed",
+    "n",
+    "stream_options",
+    "reasoning_effort",
+    "parallel_tool_calls",
+}
+# DeepSeek extensions (and other provider-specific keys) must go through
+# extra_body; litellm drops unknown top-level kwargs on some routes.
+_EXTRA_BODY_REQUEST_KEYS = {"thinking", "safety_check", "title", "user_id"}
+
 
 def _litellm():
     """Lazy litellm import seam.
@@ -228,9 +252,10 @@ class LiteLLMProviderAdapter:
     engine mutated its provider config per call, which was not thread-safe
     under the adapter cache).
 
-    The DeepSeek gates (``thinking`` disable, JSON mode) are evaluated once at
-    construction from the *default* model's providers.yml entry, matching the
-    previous engine: per-call ``model=`` overrides do not re-evaluate them.
+    The DeepSeek gates (``thinking`` disable, JSON mode) are evaluated per
+    call: the native ``model_options`` entry (``api_model`` + ``request``)
+    takes precedence, while legacy catalogs still fall back to the
+    construction-time ``reasoning`` / ``functions`` gates.
 
     Protocol members are plain attributes (``config`` is the untouched
     ``ProviderConfig`` — never mutated by this adapter; ``available_models``
@@ -248,15 +273,18 @@ class LiteLLMProviderAdapter:
             )
         self.default_model = default_model if default_model else models[0]
         self.available_models = models if models else [self.default_model]
+        self._model_options: dict[str, dict[str, Any]] = dict(config.model_options or {})
 
         provider = (config.api_provider or "").strip().lower()
         self._thinking_disabled = False
         self._json_output_enabled = False
+        self._default_entry: dict[str, Any] = {}
         if provider == "deepseek":
             entry = _deepseek_model_entry(self.default_model)
-            # Reasoning models marked ``reasoning: false`` must run with the
-            # chain-of-thought disabled; they otherwise stream reasoning_content
-            # for minutes, burn the max_tokens budget, and return empty output.
+            self._default_entry = entry
+            # Backward compatibility: legacy catalogs used ``reasoning`` and
+            # ``functions.json_output`` gates. New catalogs put the native
+            # request under model_options; per-call logic prefers that.
             self._thinking_disabled = not entry.get("reasoning", True)
             self._json_output_enabled = bool(
                 (entry.get("functions") or {}).get("json_output", False)
@@ -320,12 +348,24 @@ class LiteLLMProviderAdapter:
             raise ValueError("Either 'prompt' or 'messages' must be provided")
 
         model_name = model if model else self.default_model
+        option = self._model_options.get(model_name) or {}
+        if not option and model_name != self.default_model:
+            for candidate in self._model_options.values():
+                if candidate.get("api_model") == model_name:
+                    option = candidate
+                    break
+        entry = option or (self._default_entry if model_name == self.default_model else {})
+        api_model = option.get("api_model") or entry.get("api_model") or model_name
+        request = option.get("request") or entry.get("request") or {}
+        if not isinstance(request, dict):
+            request = {}
+
         temp = temperature if temperature is not None else self.config.api_temperature
         provider = (self.config.api_provider or "").strip().lower()
 
         params: dict[str, Any] = {
             "model": litellm_model_string(
-                self.config.api_provider, self.config.api_base, model_name
+                self.config.api_provider, self.config.api_base, api_model
             ),
             "messages": api_messages,
             "temperature": temp,
@@ -340,18 +380,43 @@ class LiteLLMProviderAdapter:
             params["top_p"] = self.config.api_top_p
         if self.config.max_tokens is not None:
             params["max_tokens"] = self.config.max_tokens
+
+        # Merge the instance's API-native request verbatim. Only routing/runtime
+        # fields are excluded; DeepSeek extensions go through extra_body because
+        # litellm drops unknown top-level kwargs on some routes.
+        extra_body: dict[str, Any] = {}
+        for key, value in request.items():
+            if key in {"model", "messages", "input", "prompt", "stream"}:
+                continue
+            if key in _EXTRA_BODY_REQUEST_KEYS:
+                extra_body[key] = value
+            elif key in _STANDARD_REQUEST_KEYS:
+                params[key] = value
+            else:
+                extra_body[key] = value
+
+        # Explicit call arguments win over the instance preset.
+        if temperature is not None:
+            params["temperature"] = temperature
         for key in ("max_tokens", "top_p", "presence_penalty", "frequency_penalty"):
             if key in kwargs:
                 params[key] = kwargs[key]
 
-        # DeepSeek gates are frozen at construction (see class docstring).
-        if self._thinking_disabled:
-            # extra_body, not the top-level ``thinking`` param: litellm drops
-            # ``{"type": "disabled"}`` on the deepseek route, extra_body
-            # reaches the raw request body on every route we use.
-            params["extra_body"] = {"thinking": {"type": "disabled"}}
-        if self._json_output_enabled and self._payload_requests_json(api_messages):
+        # Thinking gate: request.thinking is authoritative; otherwise fall back
+        # to the legacy construction-time gate for old catalogs.
+        thinking_config = extra_body.get("thinking")
+        if not thinking_config and "thinking" not in request and self._thinking_disabled:
+            # extra_body, not the top-level ``thinking`` param: litellm
+            # drops ``{"type": "disabled"}`` on the deepseek route.
+            extra_body["thinking"] = {"type": "disabled"}
+        json_output_enabled = self._json_output_enabled
+        if isinstance(request.get("response_format"), dict):
+            # An explicit response_format (including {"type": "text"}) wins.
+            json_output_enabled = False
+        if json_output_enabled and self._payload_requests_json(api_messages):
             params["response_format"] = {"type": "json_object"}
+        if extra_body:
+            params["extra_body"] = extra_body
         if provider in _KIMI_PROVIDERS:
             params["default_headers"] = {"User-Agent": _KIMI_USER_AGENT}
 

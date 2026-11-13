@@ -22,6 +22,14 @@ class ProviderConfig(BaseModel):
     )
     api_base: str = Field(..., description="API base URL")
     models: list[str] = Field(default_factory=list, description="Available models")
+    model_options: dict[str, dict] = Field(
+        default_factory=dict,
+        description=(
+            "Per-model runtime options keyed by display/instance name. "
+            "Each entry may carry api_model (sent to the API) and request "
+            "(API-native body params merged into the call)."
+        ),
+    )
     api_temperature: float = Field(default=0.7, ge=0.0, le=2.0, description="Sampling temperature")
     api_top_p: float | None = Field(
         default=None, ge=0.0, le=1.0, description="Nucleus sampling parameter"

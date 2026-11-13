@@ -220,3 +220,39 @@ class TestMemoizedParse:
         data1["providers"]["prov_a"]["base_url"] = "https://mutated.example.com"
         data2, _ = load_first_providers_yml(explicit_path=yml)
         assert data2["providers"]["prov_a"]["base_url"] == "https://a.example.com/v1"
+
+
+class TestModelOptions:
+    def test_api_model_and_request_are_preserved(self, tmp_path, monkeypatch):
+        yml = tmp_path / "providers.yml"
+        yml.write_text(
+            yaml.safe_dump(
+                {
+                    "providers": {
+                        "deepseek": {
+                            "base_url": "https://api.deepseek.com",
+                            "api_key": "${DEEPSEEK_API_KEY}",
+                            "models": [
+                                {
+                                    "name": "deepseek-flash-no-thinking",
+                                    "api_model": "deepseek-flash",
+                                    "request": {
+                                        "thinking": {"type": "disabled"},
+                                        "max_tokens": 8192,
+                                    },
+                                }
+                            ],
+                        }
+                    }
+                }
+            ),
+            encoding="utf-8",
+        )
+        monkeypatch.setenv("ASK_LLM_PROVIDERS_YML", str(yml))
+        data, _ = _load_providers_yml()
+        prov = data["providers"]["deepseek"]
+        assert prov["models"] == ["deepseek-flash-no-thinking"]
+        assert prov["model_options"]["deepseek-flash-no-thinking"] == {
+            "api_model": "deepseek-flash",
+            "request": {"thinking": {"type": "disabled"}, "max_tokens": 8192},
+        }

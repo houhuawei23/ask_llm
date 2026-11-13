@@ -740,3 +740,48 @@ def test_completion_error_closes_client_nonstream():
     with stub, pytest.raises(RuntimeError, match="API call failed: boom"):
         make_adapter().call(prompt="x")
     assert stub.http_handlers[0].closed is True
+
+
+# ---------------------------------------------------------------------------
+# Native model_options (api_model + request) — the new providers.yml shape
+
+
+def test_model_options_api_model_and_request():
+    config = make_provider_config(
+        "deepseek",
+        models=["deepseek-flash-no-thinking"],
+        model_options={
+            "deepseek-flash-no-thinking": {
+                "api_model": "deepseek-flash",
+                "request": {
+                    "thinking": {"type": "disabled"},
+                    "max_tokens": 1234,
+                },
+            }
+        },
+    )
+    adapter = LiteLLMProviderAdapter(config)
+    with _CompletionStub(return_value=_response()) as stub:
+        adapter.call(prompt="x")
+    kwargs = stub.completion.call_args.kwargs
+    assert kwargs["model"] == "deepseek/deepseek-flash"
+    assert kwargs["max_tokens"] == 1234
+    assert kwargs["extra_body"]["thinking"] == {"type": "disabled"}
+
+
+def test_model_options_explicit_response_format_wins():
+    config = make_provider_config(
+        "deepseek",
+        models=["deepseek-flash-no-thinking"],
+        model_options={
+            "deepseek-flash-no-thinking": {
+                "api_model": "deepseek-flash",
+                "request": {"response_format": {"type": "text"}},
+            }
+        },
+    )
+    adapter = LiteLLMProviderAdapter(config)
+    with _CompletionStub(return_value=_response()) as stub:
+        adapter.call(prompt="please output json")
+    kwargs = stub.completion.call_args.kwargs
+    assert kwargs["response_format"] == {"type": "text"}
