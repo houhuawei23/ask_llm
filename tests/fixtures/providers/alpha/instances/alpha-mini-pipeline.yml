@@ -1,0 +1,13 @@
+schema_version: 1
+
+meta:
+  id: alpha-mini-pipeline
+  provider: alpha
+  api: chat-completions
+  endpoint: openai
+  credentials: default
+  purpose: fixture pipeline-only instance (must be filtered out)
+  targets: [pipeline]
+
+request:
+  model: alpha-mini

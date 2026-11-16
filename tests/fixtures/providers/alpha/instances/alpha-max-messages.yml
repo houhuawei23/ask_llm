@@ -1,0 +1,14 @@
+schema_version: 1
+
+meta:
+  id: alpha-max-messages
+  provider: alpha
+  api: messages
+  endpoint: anthropic
+  credentials: default
+  purpose: fixture non-chat-completions instance (must be filtered out)
+  targets: [ask-llm]
+
+request:
+  model: alpha-max
+  max_tokens: 8192

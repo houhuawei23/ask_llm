@@ -1,27 +1,25 @@
-# Ask LLM - Configuration Example
-# Copy to default_config.yml or run: ask-llm config init
+# Ask LLM - Configuration Example (general settings overlay)
+# Copy to ~/.config/ask_llm/default_config.yml or run: ask-llm config init
 #
-# NOTE: Provider runtime configuration (base_url, api_key, models, etc.)
-# is now auto-loaded from providers.yml in your project root.
-# You only need to add providers here if you want to override providers.yml
-# settings or add providers not listed in providers.yml.
+# Provider data (base_url / key refs / models / pricing) comes from the
+# API-Providers fact source directory and is NOT configured here. Selection
+# defaults (which provider / which instance) live in the tiny
+# ~/.config/ask_llm/config.yml — see docs/config.example.yml.
 #
 # Search order for default_config.yml:
 #   --config > ./default_config.yml > ~/.config/ask_llm/ > /etc/ask_llm/ > package built-in
 #
-# Search order for providers.yml (provider specs / pricing catalog):
-#   ASK_LLM_PROVIDERS_YML > ./providers.yml > package root > ~/.config/ask_llm/
+# Merge order (lowest → highest): package default < fact source < this file
+#   < config.yml < ASK_LLM_* env vars < CLI flags.
 
 # === Optional: Override or add providers ===
-# If you need to override a provider from providers.yml, or add a new one:
+# Rarely needed — the fact source is authoritative. To override one entry:
 # providers:
-#   my-provider:
-#     base_url: "https://api.example.com/v1"
-#     api_key: ${MY_API_KEY}
-#     default_model: my-model
+#   deepseek:
+#     base_url: "https://my-proxy.example.com/v1"   # override base_url only
+#     api_key: ${DEEPSEEK_API_KEY}
 #     models:
-#       - name: my-model
-#     timeout: 60.0
+#       - deepseek-flash-ask-llm
 
 # === 1. General/Global Defaults ===
 general:

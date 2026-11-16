@@ -1,4 +1,4 @@
-"""Load per-model pricing from providers.yml and estimate API cost."""
+"""Load per-model pricing from the API-Providers fact source and estimate API cost."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ from pathlib import Path
 
 from loguru import logger
 
-from ask_llm.config.providers_catalog import load_first_providers_yml
+from ask_llm.config.fact_source import load_catalog
 
 # provider/model -> pricing fields, the shared shape for cost estimation
 PricingMap = dict[tuple[str, str], dict[str, float]]
@@ -16,18 +16,20 @@ def load_providers_pricing(
     explicit_path: str | Path | None = None,
 ) -> tuple[dict[tuple[str, str], dict[str, float]], Path | None]:
     """
-    Load pricing_per_million_tokens from the first existing providers.yml.
+    Load pricing_per_million_tokens from the fact-source catalog.
+
+    ``explicit_path`` pins a providers directory (tests / ``--providers-pricing``).
 
     Returns:
         (pricing_map, path_used) where pricing_map maps (provider_id, model_name) to
         {"input", "output", "input_cache_hit"} in CNY per 1M tokens.
     """
     pricing: dict[tuple[str, str], dict[str, float]] = {}
-    data, used = load_first_providers_yml(explicit_path)
-    if data is None:
+    catalog = load_catalog(explicit_path)
+    if not catalog.providers:
         return pricing, None
 
-    for prov_id, prov_cfg in data["providers"].items():
+    for prov_id, prov_cfg in catalog.providers.items():
         if not isinstance(prov_cfg, dict):
             continue
         for m in prov_cfg.get("models") or []:
@@ -47,8 +49,8 @@ def load_providers_pricing(
                 "output": out,
                 "input_cache_hit": hit,
             }
-    logger.debug(f"Loaded API pricing from {used} ({len(pricing)} model entries)")
-    return pricing, used
+    logger.debug(f"Loaded API pricing from {catalog.source_dir} ({len(pricing)} model entries)")
+    return pricing, catalog.source_dir
 
 
 def estimate_cost_cny(

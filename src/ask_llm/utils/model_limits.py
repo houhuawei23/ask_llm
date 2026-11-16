@@ -1,4 +1,4 @@
-"""Load per-model limits (context, max_output) from providers.yml."""
+"""Load per-model limits (context, max_output) from the API-Providers fact source."""
 
 from __future__ import annotations
 
@@ -8,10 +8,10 @@ from pathlib import Path
 
 from loguru import logger
 
-from ask_llm.config.providers_catalog import load_first_providers_yml
+from ask_llm.config.fact_source import load_catalog
 
 # DeepSeek ``/chat/completions`` per-model ``max_tokens`` caps (HTTP API), applied after
-# ``providers.yml``. Verified 2026-04: ``deepseek-chat`` [1,8192], ``deepseek-reasoner`` [1,65536].
+# the fact-source catalog. Verified 2026-04: ``deepseek-chat`` [1,8192], ``deepseek-reasoner`` [1,65536].
 _DEEPSEEK_API_MAX_TOKENS: dict[str, int] = {
     "deepseek-chat": 8192,
     "deepseek-reasoner": 65536,
@@ -63,11 +63,12 @@ def load_providers_model_limits(
         (limits_by_model_name, path_used)
     """
     limits: dict[str, ModelLimits] = {}
-    data, used = load_first_providers_yml(explicit_path)
-    if data is None:
+    catalog = load_catalog(explicit_path)
+    if not catalog.providers:
         return limits, None
+    used = catalog.source_dir
 
-    for prov_id, prov_cfg in data["providers"].items():
+    for prov_id, prov_cfg in catalog.providers.items():
         if not isinstance(prov_cfg, dict):
             continue
         for m in prov_cfg.get("models") or []:
@@ -86,7 +87,7 @@ def load_providers_model_limits(
                 max_out = default_out
             if name in limits:
                 logger.warning(
-                    f"Duplicate model name {name!r} in providers.yml "
+                    f"Duplicate model name {name!r} in the fact-source catalog "
                     f"(provider {prov_id}); overwriting earlier entry"
                 )
             limits[name] = ModelLimits(ctx, default_out, max_out)

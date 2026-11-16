@@ -64,9 +64,10 @@ def test_resolve_and_prepare_exits_without_provider() -> None:
             ),
         },
     )
-    cm = ConfigManager(unified_config)
-    with pytest.raises(typer.Exit):
-        resolve_and_prepare(cm)
+    # Fact-source refactor: an empty default provider makes ConfigManager
+    # raise (no silent first-key fallback), before resolve_and_prepare runs.
+    with pytest.raises(ValueError, match="Default provider '' not found"):
+        ConfigManager(unified_config)
 
 
 def test_resolve_and_prepare_exits_without_model() -> None:
@@ -92,7 +93,8 @@ def test_resolve_and_prepare_exits_for_unknown_provider() -> None:
         resolve_and_prepare(cm, cli_provider="nope")
 
 
-def test_config_manager_falls_back_when_default_provider_invalid() -> None:
+def test_config_manager_rejects_invalid_default_provider() -> None:
+    """No warn-then-first-key fallback: an unknown default is a hard error."""
     unified_config = UnifiedConfig(
         default_provider="ghost",
         providers={
@@ -104,8 +106,8 @@ def test_config_manager_falls_back_when_default_provider_invalid() -> None:
             ),
         },
     )
-    cm = ConfigManager(unified_config)
-    assert cm.current_provider_name == "deepseek"
+    with pytest.raises(ValueError, match=r"ghost.*Available providers: deepseek"):
+        ConfigManager(unified_config)
 
 
 def test_gate_api_key_or_exit_passes_with_resolved_key() -> None:

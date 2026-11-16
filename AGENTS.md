@@ -91,13 +91,14 @@ ask_llm/
 │   │   ├── loader.py                   # ConfigLoader (single model_validate pass)
 │   │   ├── env.py                      # ${VAR} + ASK_LLM_* overrides
 │   │   ├── merge.py                    # _deep_merge + provenance (record_leaves)
-│   │   ├── providers_catalog.py        # providers.yml runtime-field loader
+│   │   ├── fact_source.py              # API-Providers fact-source catalog reader (direct read)
+│   │   ├── user_config.py              # tiny ~/.config/ask_llm/config.yml (default_provider/default_instance)
 │   │   ├── unified_config.py           # UnifiedConfig (single source: providers + behavior sections)
 │   │   ├── context.py                  # service-locator: get_config_or_none (runtime-leaf, typing-only loader import)
 │   │   ├── manager.py                  # ConfigManager (provider/model overrides)
 │   │   └── models.py                   # ProviderConfig — keeps config a leaf layer
 │   └── utils/               # Infrastructure utilities (no domain imports)
-│       ├── engine_facade.py            # facade over the litellm-backed adapter (create_engine_adapter, load_engine_providers_config)
+│       ├── engine_facade.py            # facade over the litellm-backed adapter (create_engine_adapter)
 │       ├── provider_cache.py           # ProviderAdapterCache (process-wide LRU)
 │       ├── model_limits.py             # DeepSeek max_tokens caps + ModelLimits
 │       ├── api_key_gate.py             # Pure key checks + UnresolvedAPIKeyError (interactive gate lives in cli.session)
@@ -118,7 +119,7 @@ ask_llm/
 ├── docs/                   # Documentation
 ├── prompts/                # Prompt templates (paper/, md-*-format, trans, ...) — symlinked into src/ask_llm/prompts
 ├── pyproject.toml          # Modern Python project config (deps + dynamic version)
-├── providers.yml           # Provider runtime catalog (base_url, models, pricing, specs)
+├── config.yml              # → ~/.config/ask_llm/config.yml symlink (gitignored convenience)
 └── default_config.yml      # Unified configuration (run `ask-llm config init` to create)
 ```
 
@@ -270,11 +271,27 @@ The tool uses a single `default_config.yml` for all settings. Run `ask-llm confi
 
 Search order: `--config` > `./default_config.yml` > `~/.config/ask_llm/` > `/etc/ask_llm/` > package built-in.
 
-Sections: `providers`, `general`, `translation`, `batch`, `file`, `format_heading`, `format_body`, `token`, `paper`, `rate_limits`, `project_root_markers`.
+Sections: `general`, `translation`, `batch`, `file`, `format_heading`, `format_body`, `token`, `paper`, `rate_limits`, `project_root_markers`.
 Use `${VAR}` in YAML for environment variable substitution.
 
-Provider runtime configuration (base_url, api_key, models, max_output, etc.) lives in `providers.yml`.
-Run `ask-llm config init` to generate both `default_config.yml` and `providers.yml` templates.
+Provider data (base_url, key references, models/instances, pricing) comes from the
+**API-Providers fact source** (`~/workspace/90_System/API-Providers/providers/`), read
+directly by `config/fact_source.py` — there is no generated providers.yml anymore.
+An ask-llm "model" is a fact-source *instance* (`instances/*.yml` with
+`targets ∋ ask-llm`, `api == chat-completions`); credentials resolve via the
+instance's `key_env` environment variable.
+
+Selection defaults live in the tiny `~/.config/ask_llm/config.yml`
+(`default_provider`, `default_instance`, optional `providers_dir`; see
+`docs/config.example.yml`). Resolution chain (no silent fallbacks — every
+fallback logs INFO, a missing default is an error listing the options):
+
+    provider:  CLI --provider > ASK_LLM_DEFAULT_PROVIDER > config.yml > error
+    model:     CLI --model > ASK_LLM_DEFAULT_MODEL > config.yml default_instance > provider models[0] (INFO)
+    providers dir: ASK_LLM_PROVIDERS_DIR > config.yml providers_dir > built-in default
+
+Merge order (lowest → highest): package default_config.yml < fact-source catalog
+< user default_config.yml < config.yml < ASK_LLM_* env < CLI.
 
 ### CLI Commands
 
@@ -287,7 +304,7 @@ Run `ask-llm config init` to generate both `default_config.yml` and `providers.y
 | `ask-llm paper -i FILE` | Explain a paper section-by-section |
 | `ask-llm config show` | Display configuration |
 | `ask-llm config test` | Test API connections |
-| `ask-llm config init` | Generate default_config.yml + providers.yml |
+| `ask-llm config init` | Generate default_config.yml + config.yml templates |
 | `ask-llm config get/set KEY [VALUE]` | Read or write a single config value |
 | `ask-llm format [FILES]` | Format Markdown headings or body via LLM |
 | `ask-llm diagnose REPORT` | Summarize an execution report from `--report` |
@@ -499,8 +516,10 @@ adapter = ProviderAdapterCache.get(provider_config, default_model="gpt-4")
 ### Adding a New Provider
 
 Requests are routed through litellm model strings (`deepseek/...`, `openai/...`,
-`anthropic/...`) by `ask_llm.core.provider_adapter`; add the provider entry to
-`providers.yml`.
+`anthropic/...`) by `ask_llm.core.provider_adapter`; add the provider / model
+card / ask-llm instance to the API-Providers fact source
+(`90_System/API-Providers/providers/<id>/`) — ask-llm picks it up on the next
+run (catalog cache is mtime-keyed).
 
 ### Adding New Models
 

@@ -14,10 +14,10 @@ from ask_llm.config.context import set_config
 from ask_llm.config.loader import ConfigLoader, LoadResult
 from ask_llm.config.manager import ConfigManager
 from ask_llm.utils.api_key_gate import (
-    PROVIDERS_WITHOUT_API_KEYS,
     UnresolvedAPIKeyError,
     api_key_is_missing_or_unresolved,
     ensure_resolved_provider_keys,
+    is_keyless,
     provider_env_var_name,
 )
 from ask_llm.utils.console import console
@@ -95,9 +95,9 @@ def resolve_and_prepare(
         raise typer.Exit(1)
 
     config_manager.apply_overrides(model=model, temperature=temperature)
-    # Make the effective pair visible: a stale ~/.config/ask_llm/providers.yml
-    # silently changes the default model, and users could previously only see
-    # it indirectly (e.g. via the preflight table).
+    # Make the effective pair visible: config.yml / env defaults decide which
+    # model runs, and users could otherwise only see it indirectly (e.g. via
+    # the preflight table).
     logger.info(f"Resolved provider/model: {provider}/{model}")
     return provider, model
 
@@ -124,8 +124,8 @@ def _interactive_api_key_gate(
     if skip_api_key_check:
         return False
 
-    # Keyless providers (local services) are exempt from the gate
-    if provider_name in PROVIDERS_WITHOUT_API_KEYS:
+    # Keyless providers (no_auth / local services) are exempt from the gate
+    if is_keyless(provider_name):
         return False
 
     pc = config_manager.get_provider_config(provider_name)

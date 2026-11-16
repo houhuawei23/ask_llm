@@ -21,8 +21,8 @@ from typing import TYPE_CHECKING, Any
 from loguru import logger
 
 from ask_llm.utils.api_key_gate import (
-    PROVIDERS_WITHOUT_API_KEYS,
     api_key_is_missing_or_unresolved,
+    is_keyless,
     provider_env_var_name,
 )
 from ask_llm.utils.provider_cache import ProviderAdapterCache
@@ -96,7 +96,7 @@ def check_provider_pair(
 
     # Keyless providers (e.g. ollama) are exempt from the key check but still
     # probed — a local probe is free and genuinely useful.
-    if provider not in PROVIDERS_WITHOUT_API_KEYS and api_key_is_missing_or_unresolved(pc.api_key):
+    if not is_keyless(provider) and api_key_is_missing_or_unresolved(pc.api_key):
         return PreflightOutcome(
             provider,
             model,

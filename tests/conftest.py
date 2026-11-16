@@ -10,19 +10,42 @@ from ask_llm.config.models import ProviderConfig
 from ask_llm.core.models import ChatHistory, ChatMessage, MessageRole
 from ask_llm.config.unified_config import UnifiedConfig
 
+FIXTURES_DIR = Path(__file__).parent / "fixtures"
+FAKE_PROVIDERS_DIR = FIXTURES_DIR / "providers"
+
+
+@pytest.fixture(autouse=True)
+def _isolated_config_environment(monkeypatch, tmp_path):
+    """Point every test at fixture data, never the developer's real config.
+
+    Three sources of machine-dependent state would otherwise leak in:
+    ``~/.config/ask_llm/config.yml`` (real default_provider/default_instance),
+    the API-Providers fact source, and the absent default-provider fallback
+    (removed in the fact-source refactor — a missing default is now fatal, so
+    tests get a deterministic one via env unless they opt out). Tests that
+    need their own values override these afterwards — a later
+    ``monkeypatch.setenv`` / ``delenv`` wins.
+    """
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("ASK_LLM_PROVIDERS_DIR", str(FAKE_PROVIDERS_DIR))
+    monkeypatch.setenv("ASK_LLM_DEFAULT_PROVIDER", "alpha")
+    monkeypatch.delenv("ASK_LLM_DEFAULT_MODEL", raising=False)
+
 
 @pytest.fixture(autouse=True)
 def _reset_process_globals():
     """Reset process-wide mutable state around each test.
 
     The config context, the ``GlobalRateLimiter`` singleton, the provider
-    adapter cache and the TokenCounter warning de-dup sets all survive across
-    tests otherwise, making results order-dependent: any test that calls
-    ``set_config`` (or configures rate limits / warns about approximate
-    tokenizers) leaks into every later test. Uses the public reset APIs
-    (conftest hygiene, plan phase 6) instead of poking private attributes.
+    adapter cache, the fact-source catalog cache and the TokenCounter warning
+    de-dup sets all survive across tests otherwise, making results
+    order-dependent: any test that calls ``set_config`` (or configures rate
+    limits / warns about approximate tokenizers) leaks into every later test.
+    Uses the public reset APIs (conftest hygiene, plan phase 6) instead of
+    poking private attributes.
     """
     from ask_llm.config.context import reset_config
+    from ask_llm.config.fact_source import clear_catalog_cache
     from ask_llm.utils.provider_cache import ProviderAdapterCache
     from ask_llm.utils.rate_limiter import GlobalRateLimiter
     from ask_llm.utils.token_counter import TokenCounter
@@ -31,6 +54,7 @@ def _reset_process_globals():
         reset_config()
         GlobalRateLimiter().reset()
         ProviderAdapterCache.clear()
+        clear_catalog_cache()
         TokenCounter.clear_cache()
         TokenCounter._warned_approximate.clear()
         TokenCounter._warned_word_fallback = False

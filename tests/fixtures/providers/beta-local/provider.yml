@@ -1,0 +1,16 @@
+schema_version: 1
+
+id: beta-local
+type: llm
+status: active
+
+protocols:
+  openai:
+    base_url: http://127.0.0.1:11434/v1
+    auth: none
+
+no_auth: true
+credentials: {}
+
+default_model: beta-mini
+timeout: 300.0

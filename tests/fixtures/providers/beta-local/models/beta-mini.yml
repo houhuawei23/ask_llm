@@ -1,0 +1,10 @@
+schema_version: 1
+
+id: beta-mini
+name: Beta Mini
+context_window: 65536
+
+capabilities:
+  thinking: false
+  tool_calls: false
+  json_output: true

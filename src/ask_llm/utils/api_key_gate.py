@@ -23,7 +23,8 @@ _INVALID_PLACEHOLDERS = frozenset(
 )
 
 # Providers that run local / keyless services and must skip API-key gating.
-# Single source for api_key_gate, interactive_config, and `config test`.
+# Static fallback; the fact-source catalog contributes its no_auth providers
+# via :func:`is_keyless`.
 PROVIDERS_WITHOUT_API_KEYS = frozenset({"ollama"})
 
 
@@ -34,6 +35,18 @@ class UnresolvedAPIKeyError(ValueError):
     with a clear message instead of shipping an unresolved ``${VAR}``
     placeholder or empty key to the provider. See ARCHITECTURE_REVIEW.md bug B3.
     """
+
+
+def is_keyless(provider_name: str) -> bool:
+    """True when the provider needs no API key (static set plus fact-source no_auth)."""
+    if provider_name in PROVIDERS_WITHOUT_API_KEYS:
+        return True
+    from ask_llm.config.fact_source import keyless_provider_names
+
+    try:
+        return provider_name in keyless_provider_names()
+    except Exception:
+        return False
 
 
 def provider_env_var_name(provider_name: str) -> str:
@@ -62,16 +75,16 @@ def ensure_resolved_provider_keys(config_manager: ConfigManager, provider_names:
     ``run_global_batch_tasks`` and ``run_batch_from_config`` so the
     batch/trans/paper paths fail fast with a single clear error instead of
     letting an unresolved ``${VAR}`` or empty key reach the provider across
-    many concurrent calls. Ollama (no key) is skipped.
+    many concurrent calls. Keyless providers (no_auth) are skipped.
     """
     for name in provider_names:
-        if name in PROVIDERS_WITHOUT_API_KEYS:
+        if is_keyless(name):
             continue
         pc = config_manager.get_provider_config(name)
         if api_key_is_missing_or_unresolved(pc.api_key):
             env_hint = provider_env_var_name(name)
             raise UnresolvedAPIKeyError(
                 f"Provider '{name}' API key is missing or unresolved. "
-                f"Set environment variable {env_hint} or providers.{name}.api_key "
-                f"before running."
+                f"Set environment variable {env_hint} (e.g. export in your "
+                f"shell profile) before running."
             )

@@ -16,24 +16,28 @@ def test_estimate_cost_cny_deepseek_rates() -> None:
 
 
 def test_load_providers_pricing_explicit(tmp_path: Path) -> None:
-    p = tmp_path / "providers.yml"
-    p.write_text(
-        """
-providers:
-  deepseek:
-    base_url: "https://example.com"
-    api_key: "x"
-    models:
-      - name: deepseek-chat
-        pricing_per_million_tokens:
-          input: 2
-          output: 3
-""",
+    """Explicit path is now a providers *directory* (fact source)."""
+    prov = tmp_path / "acme"
+    (prov / "instances").mkdir(parents=True)
+    (prov / "provider.yml").write_text(
+        "id: acme\ntype: llm\nprotocols:\n  openai:\n    base_url: https://example.com\n"
+        "credentials:\n  default:\n    key_env: ACME_KEY\n",
         encoding="utf-8",
     )
-    m, used = load_providers_pricing(p)
-    assert used == p.resolve()
-    row = lookup_pricing(m, "deepseek", "deepseek-chat")
+    (prov / "instances" / "acme-chat.yml").write_text(
+        "meta:\n  id: acme-chat\n  api: chat-completions\n  targets: [ask-llm, default]\n"
+        "request:\n  model: acme-model\n",
+        encoding="utf-8",
+    )
+    (prov / "models").mkdir()
+    (prov / "models" / "acme-model.yml").write_text(
+        "id: acme-model\npricing:\n  currency: CNY\n  unit: per_1m_tokens\n"
+        "  input: 2\n  output: 3\n",
+        encoding="utf-8",
+    )
+    m, used = load_providers_pricing(tmp_path)
+    assert used == tmp_path
+    row = lookup_pricing(m, "acme", "acme-chat")
     assert row is not None
     assert row["input"] == 2.0
     assert row["output"] == 3.0

@@ -40,8 +40,8 @@ PricingOpt = Annotated[
     str | None,
     Option(
         "--providers-pricing",
-        help="Path to providers.yml (pricing_per_million_tokens). "
-        "Default search: ASK_LLM_PROVIDERS_YML, package root, ~/.config/ask_llm/providers.yml",
+        help="Path to a providers fact-source directory (pricing comes from its model cards). "
+        "Default resolution: ASK_LLM_PROVIDERS_DIR, config.yml providers_dir, built-in default",
     ),
 ]
 

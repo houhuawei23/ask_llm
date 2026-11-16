@@ -1,7 +1,6 @@
 """Unit tests for ask_llm.utils.engine_facade.
 
-Facade delegation to the litellm-backed adapter, and the providers.yml
-catalog fallback (success / failure paths). The adapter itself is mocked.
+Facade delegation to the litellm-backed adapter. The adapter itself is mocked.
 """
 
 from __future__ import annotations
@@ -11,10 +10,7 @@ from unittest.mock import MagicMock, patch
 from pydantic import SecretStr
 
 from ask_llm.config.models import ProviderConfig
-from ask_llm.utils.engine_facade import (
-    create_engine_adapter,
-    load_engine_providers_config,
-)
+from ask_llm.utils.engine_facade import create_engine_adapter
 
 _SECRET = "sk-super-secret-123"
 
@@ -57,30 +53,6 @@ class TestCreateEngineAdapter:
         import ask_llm.utils.engine_facade as facade
 
         assert not hasattr(facade, "EngineConfigView")
-
-
-class TestLoadEngineProvidersConfig:
-    def test_returns_providers_catalog(self):
-        catalog = {"providers": {"deepseek": {"base_url": "https://api.deepseek.com/v1"}}}
-        with patch(
-            "ask_llm.utils.engine_facade.load_first_providers_yml",
-            return_value=(catalog, "/tmp/providers.yml"),
-        ) as mock_load:
-            assert load_engine_providers_config() == catalog
-
-        # Runtime paths only: the fallback feeds credentials to base_url.
-        assert mock_load.call_args.kwargs.get("paths") is not None
-
-    def test_returns_empty_dict_when_no_catalog(self):
-        with patch(
-            "ask_llm.utils.engine_facade.load_first_providers_yml",
-            return_value=(None, None),
-        ):
-            assert load_engine_providers_config() == {}
-
-    def test_returns_empty_dict_on_loader_failure(self):
-        with patch(
-            "ask_llm.utils.engine_facade.load_first_providers_yml",
-            side_effect=RuntimeError("boom"),
-        ):
-            assert load_engine_providers_config() == {}
+        # The providers.yml-era catalog loader is gone with the fact-source
+        # refactor; nothing re-exports it here.
+        assert not hasattr(facade, "load_engine_providers_config")

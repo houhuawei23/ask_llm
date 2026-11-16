@@ -46,9 +46,10 @@ class ProviderConfig(BaseModel):
         environment variable is unset (it only logs at DEBUG). Such a placeholder
         must never ship as a real key. We cannot hard-reject at load time because
         config tooling (``config show``/``config test``) and tests legitimately load
-        ``providers.yml`` with env vars unset; instead we warn loudly here so the
-        problem is never silent, and the run-boundary gate
-        (``ask_llm.utils.api_key_gate``) hard-blocks before any network call.
+        config with env vars unset; instead we warn loudly here so the problem is
+        never silent, and the run-boundary gate (``ask_llm.utils.api_key_gate``)
+        hard-blocks before any network call. Keyless (no_auth) providers get a
+        DEBUG line for the empty-key case instead of a warning.
         """
         provider_name = info.data.get("api_provider", "unknown")
         key = v.get_secret_value()
@@ -64,11 +65,16 @@ class ProviderConfig(BaseModel):
                 f"will block calls until it resolves."
             )
         elif not key.strip():
-            logger.warning(
-                f"Provider '{provider_name}' has empty API key. "
-                f"Set {env_var} environment variable "
-                f"or configure in default_config.yml"
-            )
+            from ask_llm.config.fact_source import keyless_provider_names
+
+            if provider_name in keyless_provider_names():
+                logger.debug(f"Provider '{provider_name}' is keyless (no_auth); no API key needed")
+            else:
+                logger.warning(
+                    f"Provider '{provider_name}' has empty API key. "
+                    f"Set {env_var} environment variable "
+                    f"or configure in default_config.yml"
+                )
         return v
 
     def get_api_key(self) -> str:

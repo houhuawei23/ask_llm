@@ -15,8 +15,9 @@ from ask_llm.config.models import ProviderConfig
 class TestConfigLoader:
     """Test ConfigLoader."""
 
-    def test_load_valid_config(self, sample_config_file, sample_config_dict):
+    def test_load_valid_config(self, sample_config_file, sample_config_dict, monkeypatch):
         """Test loading valid config file."""
+        monkeypatch.delenv("ASK_LLM_DEFAULT_PROVIDER", raising=False)
         load_result = ConfigLoader.load(sample_config_file)
         config = load_result.unified_config
 
@@ -55,14 +56,25 @@ class TestConfigLoader:
         with pytest.raises(ValueError):
             ConfigLoader.load(config_path)
 
-    def test_load_missing_providers(self, temp_dir):
-        """Test loading config with empty providers raises error."""
+    def test_load_missing_providers(self, temp_dir, monkeypatch):
+        """An empty fact source with no inline providers is a clear error."""
+        empty_dir = temp_dir / "providers"
+        empty_dir.mkdir()
+        monkeypatch.setenv("ASK_LLM_PROVIDERS_DIR", str(empty_dir))
         config_path = temp_dir / "bad_config.yml"
         with open(config_path, "w") as f:
             yaml.dump({"providers": {}}, f)  # Explicitly empty providers
 
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError) as exc_info:
             ConfigLoader.load(config_path)
+        assert "at least one provider" in str(exc_info.value)
+
+    def test_empty_user_providers_merge_over_catalog(self, sample_config_file):
+        """An empty providers block in the user file does NOT erase the
+        fact-source catalog (deep-merge semantics)."""
+        load_result = ConfigLoader.load(sample_config_file)
+        # fixture catalog defines alpha/beta-local via conftest env
+        assert "alpha" in load_result.unified_config.providers
 
     def test_load_unsupported_format(self, temp_dir):
         """Test loading unsupported file format raises error."""
@@ -136,60 +148,6 @@ class TestConfigLoader:
             assert "Conflicting env overrides" not in warning_msgs
         finally:
             os.environ.pop("ASK_LLM_TRANSLATION_THREADS", None)
-
-
-def _load_shipped_config(tmp_path, monkeypatch) -> UnifiedConfig:
-    """Load the shipped default_config.yml, isolated from the developer's catalog.
-
-    ``ConfigLoader.load`` merges the *runtime* providers.yml (env override >
-    ``~/.config/ask_llm/`` > packaged copy). A local catalog therefore shadows
-    the shipped one, so a test asserting the shipped provider set must isolate
-    both the env override and ``HOME`` — otherwise it fails on every machine
-    whose own catalog was trimmed (e.g. deepseek only) while passing on CI.
-    """
-    monkeypatch.delenv("ASK_LLM_PROVIDERS_YML", raising=False)
-    monkeypatch.setenv("HOME", str(tmp_path))
-    return ConfigLoader.load(ConfigLoader._get_package_config_path()).unified_config
-
-
-class TestKimiProviderConfig:
-    """The shipped providers.yml must keep the kimi-code provider entry."""
-
-    def test_kimi_provider_in_default_config(self, tmp_path, monkeypatch):
-        """kimi-code is defined in the packaged config with its real endpoint."""
-        config = _load_shipped_config(tmp_path, monkeypatch)
-
-        assert "kimi-code" in config.providers, "kimi-code provider should be in default config"
-
-        kimi_config = config.providers["kimi-code"]
-
-        assert kimi_config.api_provider == "kimi-code"
-        assert kimi_config.api_base == "https://api.kimi.com/coding/v1"
-        assert "kimi-k2-0711-preview" in kimi_config.models
-
-    def test_kimi_provider_config_structure(self, tmp_path, monkeypatch):
-        """kimi-code keeps its sampling/timeout structure."""
-        config = _load_shipped_config(tmp_path, monkeypatch)
-
-        kimi_config = config.providers["kimi-code"]
-
-        assert isinstance(kimi_config, ProviderConfig)
-        assert kimi_config.api_temperature == 0.7
-        assert kimi_config.timeout == 120.0
-
-    def test_kimi_provider_models(self, tmp_path, monkeypatch):
-        """kimi-code advertises every shipped model."""
-        config = _load_shipped_config(tmp_path, monkeypatch)
-
-        kimi_config = config.providers["kimi-code"]
-        expected_models = [
-            "kimi-k2-0711-preview",
-            "kimi-k2-0711-preview-longcontext",
-            "kimi-k2.5-preview",
-        ]
-
-        for model in expected_models:
-            assert model in kimi_config.models, f"Model {model} should be in kimi-code provider"
 
 
 class TestConfigManager:
@@ -363,3 +321,75 @@ providers:
     converted = ConfigLoader._convert_providers_format(data)
     assert converted["default_provider"] == "local"
     assert converted["default_model"] == "local-model"
+
+
+class TestDefaultProviderResolution:
+    """Fact-source refactor: no silent first-provider fallback anywhere."""
+
+    @staticmethod
+    def _bare_config_file(tmp_path):
+        """A default_config.yml with no provider defaults of its own."""
+        path = tmp_path / "default_config.yml"
+        path.write_text(yaml.safe_dump({"general": {"stream_default": True}}))
+        return path
+
+    def _write_user_config(self, tmp_path, **kwargs):
+        # The conftest HOME isolation points ~/.config at tmp_path, so write
+        # the user config where load_user_config will actually find it.
+        cfg_dir = tmp_path / ".config" / "ask_llm"
+        cfg_dir.mkdir(parents=True, exist_ok=True)
+        path = cfg_dir / "config.yml"
+        if kwargs:
+            path.write_text(yaml.safe_dump(kwargs))
+        return path
+
+    def test_missing_default_provider_errors_listing_available(
+        self, monkeypatch, tmp_path
+    ):
+        monkeypatch.delenv("ASK_LLM_DEFAULT_PROVIDER", raising=False)
+        self._write_user_config(tmp_path)
+        cfg = self._bare_config_file(tmp_path)
+        with pytest.raises(ValueError, match="Available providers: alpha"):
+            ConfigLoader.load(cfg)
+
+    def test_config_yaml_default_provider_adopted(
+        self, monkeypatch, tmp_path
+    ):
+        monkeypatch.delenv("ASK_LLM_DEFAULT_PROVIDER", raising=False)
+        self._write_user_config(tmp_path, default_provider="alpha-sub")
+        load_result = ConfigLoader.load(self._bare_config_file(tmp_path))
+        assert load_result.unified_config.default_provider == "alpha-sub"
+        assert "config.yml" in load_result.provenance["default_provider"]
+
+    def test_default_instance_becomes_default_model(
+        self, monkeypatch, tmp_path
+    ):
+        monkeypatch.delenv("ASK_LLM_DEFAULT_PROVIDER", raising=False)
+        monkeypatch.delenv("ASK_LLM_DEFAULT_MODEL", raising=False)
+        self._write_user_config(
+            tmp_path, default_provider="alpha", default_instance="alpha-max-default"
+        )
+        load_result = ConfigLoader.load(self._bare_config_file(tmp_path))
+        assert load_result.unified_config.default_model == "alpha-max-default"
+
+    def test_env_var_beats_config_yaml(self, monkeypatch, tmp_path):
+        monkeypatch.delenv("ASK_LLM_DEFAULT_PROVIDER", raising=False)
+        self._write_user_config(tmp_path, default_provider="alpha")
+        monkeypatch.setenv("ASK_LLM_DEFAULT_PROVIDER", "alpha-sub")
+        load_result = ConfigLoader.load(self._bare_config_file(tmp_path))
+        assert load_result.unified_config.default_provider == "alpha-sub"
+
+    def test_default_model_falls_back_to_first_model_with_info_log(
+        self, monkeypatch, tmp_path
+    ):
+        from unittest.mock import patch
+
+        monkeypatch.delenv("ASK_LLM_DEFAULT_PROVIDER", raising=False)
+        monkeypatch.delenv("ASK_LLM_DEFAULT_MODEL", raising=False)
+        self._write_user_config(tmp_path, default_provider="beta-local")
+        cfg = self._bare_config_file(tmp_path)
+        with patch("ask_llm.config.loader.logger") as mock_logger:
+            load_result = ConfigLoader.load(cfg)
+        assert load_result.unified_config.default_model == "beta-mini-default"
+        info_msgs = " ".join(str(c) for c in mock_logger.info.call_args_list)
+        assert "first model" in info_msgs

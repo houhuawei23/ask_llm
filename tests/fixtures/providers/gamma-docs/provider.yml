@@ -1,0 +1,15 @@
+schema_version: 1
+
+id: gamma-docs
+type: document
+status: active
+
+protocols:
+  openai:
+    base_url: https://gamma.example.com
+
+credentials:
+  default:
+    key_env: GAMMA_API_KEY
+
+default_model: gamma-parse

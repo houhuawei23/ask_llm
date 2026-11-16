@@ -1,0 +1,11 @@
+meta:
+  id: gamma-parse-default
+  provider: gamma-docs
+  api: chat-completions
+  endpoint: openai
+  credentials: default
+  purpose: fixture document-type instance (provider must be filtered out)
+  targets: [ask-llm, default]
+
+request:
+  model: gamma-parse

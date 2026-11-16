@@ -59,3 +59,6 @@ examples/test_*.md
 
 # uv lockfile: local artifact, deps pinned in pyproject.toml
 uv.lock
+
+# Local user config symlink (real file lives in ~/.config/ask_llm/config.yml)
+/config.yml

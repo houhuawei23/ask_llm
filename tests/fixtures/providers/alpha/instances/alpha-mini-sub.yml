@@ -1,0 +1,14 @@
+schema_version: 1
+
+meta:
+  id: alpha-mini-sub
+  provider: alpha
+  api: chat-completions
+  endpoint: openai
+  credentials: sub
+  purpose: fixture sub-credential instance (no default target)
+  targets: [ask-llm]
+
+request:
+  model: alpha-mini
+  temperature: 0.2

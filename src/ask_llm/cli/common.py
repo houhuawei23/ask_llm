@@ -20,6 +20,7 @@ from ask_llm.cli.session import (
     resolve_and_prepare,
 )
 from ask_llm.config.manager import ConfigManager
+from ask_llm.config.user_config import default_user_config_path
 from ask_llm.utils.api_key_gate import (
     UnresolvedAPIKeyError,  # noqa: F401  (re-exported for callers)
 )
@@ -27,14 +28,16 @@ from ask_llm.utils.console import console
 
 
 def _config_init(output_path: str | None = None, *, yes: bool = False) -> None:
-    """Generate default_config.yml and providers.yml templates.
+    """Generate default_config.yml and config.yml templates.
+
+    Provider data comes from the API-Providers fact source, so init only
+    writes the general-settings overlay plus the tiny defaults file.
 
     ``yes`` (L12/2.25) overwrites existing files without prompting, so
     scripts and non-interactive environments don't die on typer's Abort.
     """
     pkg_dir = Path(__file__).resolve().parent.parent / "config"
     pkg_config = pkg_dir / "default_config.yml"
-    pkg_providers = pkg_dir / "providers.yml"
     if not pkg_config.exists():
         console.print_error("Package default config not found")
         raise typer.Exit(1)
@@ -54,29 +57,41 @@ def _config_init(output_path: str | None = None, *, yes: bool = False) -> None:
         content = pkg_config.read_text(encoding="utf-8")
         dest.write_text(content, encoding="utf-8")
         console.print_success(f"Configuration template written to: {dest}")
-        console.print("Edit the file to set your API keys (use ${VAR} for environment variables).")
     except Exception as e:
         console.print_error(f"Failed to write config: {e}")
         raise typer.Exit(1) from e
 
-    if pkg_providers.exists():
-        providers_dest = dest.parent / "providers.yml"
-        if providers_dest.exists():
-            console.print_warning(f"File exists: {providers_dest}")
-            if not yes and not typer.confirm("Overwrite providers.yml?"):
-                return
-        try:
-            providers_dest.write_text(pkg_providers.read_text(encoding="utf-8"), encoding="utf-8")
-            console.print_success(f"Provider catalog written to: {providers_dest}")
-        except Exception as e:
-            console.print_error(f"Failed to write providers.yml: {e}")
-            raise typer.Exit(1) from e
+    user_cfg = default_user_config_path()
+    user_cfg.parent.mkdir(parents=True, exist_ok=True)
+    if user_cfg.exists() and not yes:
+        console.print_warning(f"File exists: {user_cfg} (keeping it)")
+        return
+    try:
+        user_cfg.write_text(_USER_CONFIG_TEMPLATE, encoding="utf-8")
+        console.print_success(f"User config template written to: {user_cfg}")
+        console.print(
+            "Provider/model data comes from the API-Providers fact source; "
+            "set API keys as environment variables (see docs/config.example.yml)."
+        )
+    except Exception as e:
+        console.print_error(f"Failed to write user config: {e}")
+        raise typer.Exit(1) from e
+
+
+_USER_CONFIG_TEMPLATE = """\
+# ask-llm user config — defaults for provider/model selection.
+# CLI --provider/--model and ASK_LLM_DEFAULT_PROVIDER/ASK_LLM_DEFAULT_MODEL
+# take precedence over this file.
+default_provider: deepseek
+default_instance: deepseek-flash-no-thinking
+# providers_dir: /path/to/API-Providers/providers   # optional override
+"""
 
 
 def load_pricing_with_hint(
     explicit_path: str | Path | None = None,
 ) -> tuple[dict, Path | None]:
-    """Load providers.yml pricing and print the standard CLI hint (P4.4).
+    """Load fact-source pricing and print the standard CLI hint (P4.4).
 
     Single home for the previously byte-identical 6-line pricing block in
     the batch/trans/paper commands.
@@ -88,11 +103,11 @@ def load_pricing_with_hint(
 
     pricing_map, pricing_source = load_providers_pricing(explicit_path)
     if pricing_source:
-        console.print_info(f"API pricing loaded from: {pricing_source}")
+        console.print_info(f"API pricing loaded from fact source: {pricing_source}")
     else:
         console.print_info(
-            "No providers.yml with pricing found; token counts will still be shown, "
-            "cost estimate unavailable (add pricing_per_million_tokens or use --providers-pricing)"
+            "No pricing found in the fact source; token counts will still be shown, "
+            "cost estimate unavailable"
         )
     return pricing_map, pricing_source
 
@@ -158,7 +173,7 @@ def paid_command_prelude(
             (command has no temperature), or a callable evaluated on the loaded
             config for the command's own section default (e.g.
             ``lambda lr: lr.unified_config.paper.temperature``).
-        pricing_path: Optional explicit providers.yml pricing path.
+        pricing_path: Optional explicit fact-source providers directory.
         skip_api_key_check: Forwarded to the gate (``--dry-run`` passes True).
     """
     load_result, config_manager, pricing_map, pricing_source = bootstrap_command(

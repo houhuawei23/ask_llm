@@ -23,21 +23,19 @@ class ConfigManager:
         self._base_config = unified_config
         self._current_provider = unified_config.default_provider
         if not unified_config.providers:
-            # M17/2.25: an empty provider table used to raise a bare
-            # StopIteration from the fallback below — obscure and unactionable.
             raise ValueError(
-                "No providers configured. Add at least one provider to "
-                "providers.yml or default_config.yml, or run 'ask-llm config init'."
+                "No providers configured. Check the API-Providers fact source "
+                "(ASK_LLM_PROVIDERS_DIR or config.yml providers_dir), or add a "
+                "provider to your default_config.yml."
             )
         if self._current_provider not in unified_config.providers:
-            # Fail fast with a clear fallback instead of surfacing a confusing
-            # "Provider '...' not found" on the first get_provider_config() call.
-            fallback = next(iter(unified_config.providers))
-            logger.warning(
-                f"Default provider '{self._current_provider}' not found in configured "
-                f"providers; falling back to '{fallback}'"
+            # No warn-then-first-key fallback: a bogus default is an error that
+            # names the valid choices.
+            available = ", ".join(sorted(unified_config.providers))
+            raise ValueError(
+                f"Default provider '{self._current_provider}' not found. "
+                f"Available providers: {available}"
             )
-            self._current_provider = fallback
         # H1: overrides are stored **per provider**. A single global slot made
         # ``get_provider_config(other)`` silently inherit the current
         # provider's api_key / sampling overrides (e.g. a key pasted into the

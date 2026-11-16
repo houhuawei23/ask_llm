@@ -379,6 +379,20 @@ A: 使用 `per-file-ignores` 配置，例如在 `[tool.ruff.lint.per-file-ignore
 
 A: 在代码中添加 `# nosec` 注释，或在 `pyproject.toml` 的 `[tool.bandit]` 的 `skips` 列表中添加测试 ID。
 
+## Provider 数据与测试隔离
+
+Provider/model 数据（端点、模型实例、价格）来自本机的 API-Providers 事实源目录
+（`~/workspace/90_System/API-Providers/providers/`），由 `config/fact_source.py`
+直接读取——仓库里**没有** providers.yml 这类生成目录文件。
+
+**测试绝不能读真实事实源**：`tests/conftest.py` 的 autouse fixture 已把
+`ASK_LLM_PROVIDERS_DIR` 指到 `tests/fixtures/providers/`（含双凭据 + no_auth +
+被过滤类型三个边界样例），并把 `HOME` 隔离到临时目录（避免读到真实
+`~/.config/ask_llm/config.yml`）。需要自定义目录的测试，自行再
+`monkeypatch.setenv` 覆盖即可。改动扁平化字段映射时，对照
+`test_fact_source.py` 的逐字段断言与 90_System 侧 `apictl.py render_ask_llm`
+的历史语义（Phase B 计划删除）。
+
 ## 参考资源
 
 - [Ruff 文档](https://docs.astral.sh/ruff/)

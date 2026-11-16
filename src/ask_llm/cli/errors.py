@@ -47,10 +47,12 @@ def cli_errors(command_name: str) -> Iterator[None]:
         yield
     except typer.Exit:
         raise
-    except click.exceptions.UsageError:
-        # H4: argument validation errors (typer.BadParameter et al.) must keep
+    except (click.exceptions.UsageError, typer.BadParameter):
+        # H4: argument validation errors (BadParameter et al.) must keep
         # click's standard usage message + exit code 2, not be swallowed into
-        # a generic "Unexpected error" with exit 1.
+        # a generic "Unexpected error" with exit 1. Recent typer versions
+        # vendor a private click, so typer.BadParameter is no longer a
+        # click.exceptions.UsageError subclass — catch both explicitly.
         raise
     except KeyboardInterrupt:
         console.print("\nInterrupted by user")

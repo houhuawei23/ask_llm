@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import os
-from pathlib import Path
 from typing import Annotated
 
 import typer
@@ -12,18 +11,15 @@ from ask_llm.cli.common import _config_init
 from ask_llm.cli.errors import cli_errors
 from ask_llm.config.context import set_config
 from ask_llm.config.loader import ConfigLoader
+from ask_llm.config.user_config import default_user_config_path
 from ask_llm.utils.api_key_gate import (
-    PROVIDERS_WITHOUT_API_KEYS,
     api_key_is_missing_or_unresolved,
+    is_keyless,
+    provider_env_var_name,
 )
 from ask_llm.utils.console import console
 from ask_llm.utils.engine_facade import create_engine_adapter
 from ask_llm.utils.interactive_config import set_config_value
-
-# Config key paths routed to the providers.yml user file (credentials /
-# base_url live there per the runtime/catalog split; everything else belongs
-# to default_config.yml).
-_PROVIDERS_PREFIX = "providers."
 
 
 def _mask_if_secret(key_path: str, value: object) -> str:
@@ -78,21 +74,25 @@ def _config_get_set(
             console.print(_mask_if_secret(key_path, target))
         return
 
-    # set: route to the right user file — provider keys/base_url to
-    # providers.yml (0600), everything else to default_config.yml.
-    if key_path.startswith(_PROVIDERS_PREFIX):
-        target_file = Path.home() / ".config" / "ask_llm" / "providers.yml"
-        mode: int | None = 0o600
-    else:
-        target_file = Path.home() / ".config" / "ask_llm" / "default_config.yml"
-        mode = None
+    # set: provider data comes from the fact source and is not writable here;
+    # general keys go to the user default_config.yml overlay.
+    if key_path.startswith("providers."):
+        console.print_error(
+            "Provider data comes from the API-Providers fact source and cannot "
+            "be set here. To configure an API key: export "
+            f"{provider_env_var_name(key_path.split('.')[1])}=... in your shell "
+            "profile. To override base_url/models, edit default_config.yml."
+        )
+        raise typer.Exit(1)
+
+    target_file = default_user_config_path().parent / "default_config.yml"
 
     assert value is not None  # guarded above
     try:
         target_file.parent.mkdir(parents=True, exist_ok=True)
         if not target_file.exists():
             target_file.touch()
-        preserved = set_config_value(target_file, key_path, value, mode=mode)
+        preserved = set_config_value(target_file, key_path, value)
     except Exception as e:
         console.print_error(f"Failed to set {key_path}: {e}")
         raise typer.Exit(1) from e
@@ -138,7 +138,7 @@ def config(
     ] = False,
     key_path: Annotated[
         str | None,
-        typer.Argument(help="Dotted config key for get/set, e.g. providers.deepseek.api_key"),
+        typer.Argument(help="Dotted config key for get/set, e.g. translation.max_chunk_tokens"),
     ] = None,
     value: Annotated[
         str | None,
@@ -153,10 +153,8 @@ def config(
         ask-llm config test
         ask-llm config test -p deepseek
         ask-llm config init
-        ask-llm config init -o ./my_config.yml
         ask-llm config show --debug-config
         ask-llm config get providers.deepseek.api_key
-        ask-llm config set providers.deepseek.api_key sk-...
         ask-llm config set translation.max_chunk_tokens 3000
     """
     with cli_errors("config"):
@@ -241,7 +239,7 @@ def config(
 
                 pc = config.providers[name]
 
-                if name not in PROVIDERS_WITHOUT_API_KEYS and api_key_is_missing_or_unresolved(
+                if not is_keyless(name) and api_key_is_missing_or_unresolved(
                     pc.api_key
                 ):
                     console.print_warning(f"[{name}] API key not configured")

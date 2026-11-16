@@ -1,15 +1,17 @@
 # Ask LLM - Built-in Default Configuration (package fallback)
 #
-# NOTE: Provider runtime configuration (base_url, api_key, models, etc.)
-# is now auto-loaded from providers.yml in your project root.
-# This file only needs to contain overrides or non-provider settings.
+# Provider data (base_url / api_key refs / models) comes from the
+# API-Providers fact source directory, read directly (config/fact_source.py).
+# This file only needs general overrides or non-provider settings.
 #
 # Search order for default_config.yml:
 #   --config > ./default_config.yml > ~/.config/ask_llm/ > /etc/ask_llm/ > package built-in
 #
-# Search order for providers.yml (L11/2.25 — cwd removed for credential
-# safety in 2.23):
-#   ASK_LLM_PROVIDERS_YML > ~/.config/ask_llm/ > package built-in
+# Provider/model selection defaults live in ~/.config/ask_llm/config.yml
+# (default_provider / default_instance / providers_dir). Resolution:
+#   ASK_LLM_PROVIDERS_DIR (dir) and ASK_LLM_DEFAULT_PROVIDER /
+#   ASK_LLM_DEFAULT_MODEL (selection) override config.yml, which overrides
+#   the fact source's own defaults. See docs/config.example.yml.
 
 # === 1. General/Global Defaults ===
 general:
@@ -94,7 +96,7 @@ paper:
   pipeline_config: "@prompts/paper-explain-pipeline.yml"  # job key → prompt file mapping
   concurrency: 32                # parallel LLM calls (I/O-bound; cap to respect rate limits)
   retries: 3                     # max retry attempts per explain job
-  max_output_tokens: 65536         # clamped per model by providers.yml max_output.maximum
+  max_output_tokens: 65536         # clamped per model by fact-source max_output.maximum
   full_model: deepseek-reasoner    # full-text job only; saves reasoning_content when API returns it
   request_timeout_seconds: 600.0  # HTTP timeout (default provider timeout is often 60s; reasoner needs more)
 

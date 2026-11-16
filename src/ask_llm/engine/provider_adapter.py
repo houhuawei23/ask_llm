@@ -22,11 +22,8 @@ from typing import Any
 
 from loguru import logger
 
+from ask_llm.config.fact_source import load_catalog
 from ask_llm.config.models import ProviderConfig
-from ask_llm.config.providers_catalog import (
-    load_first_providers_yml,
-    runtime_providers_yml_paths,
-)
 from ask_llm.core.protocols import ReasoningChunk, TokenUsage
 
 __all__ = [
@@ -106,24 +103,20 @@ def litellm_model_string(api_provider: str, api_base: str, model: str) -> str:
 
 
 def _deepseek_model_entry(model: str) -> dict[str, Any]:
-    """Return the providers.yml catalog entry for a DeepSeek model (``{}`` if absent).
+    """Return the fact-source catalog entry for a DeepSeek model (``{}`` if absent).
 
     The gates derived from this entry (``reasoning``, ``functions.json_output``)
     decide whether a thinking model is asked to emit ``reasoning_content`` at
-    all, so the lookup deliberately uses the *runtime* search list — the same
-    one that resolved the provider config. Keeping cwd out of it means a stray
-    ``providers.yml`` in the directory ask-llm was launched from cannot silently
-    re-enable thinking (which looks like a hang in translation/format). Any
-    failure yields ``{}`` (gates off) rather than breaking adapter creation.
+    all, so the lookup reads the same fact-source catalog that resolved the
+    provider config. Any failure yields ``{}`` (gates off) rather than breaking
+    adapter creation.
     """
     try:
-        data, _source = load_first_providers_yml(paths=runtime_providers_yml_paths())
+        catalog = load_catalog()
+        prov = catalog.providers.get("deepseek")
     except Exception as e:
-        logger.debug(f"providers.yml catalog unavailable for deepseek entry: {e}")
+        logger.debug(f"fact-source catalog unavailable for deepseek entry: {e}")
         return {}
-    if not data:
-        return {}
-    prov = (data.get("providers") or {}).get("deepseek")
     if not isinstance(prov, dict):
         return {}
     for entry in prov.get("models") or []:

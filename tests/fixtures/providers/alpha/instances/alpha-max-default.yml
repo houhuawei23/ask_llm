@@ -1,0 +1,17 @@
+schema_version: 1
+
+meta:
+  id: alpha-max-default
+  provider: alpha
+  api: chat-completions
+  endpoint: openai
+  credentials: default
+  purpose: fixture default instance
+  targets: [ask-llm, default]
+
+request:
+  model: alpha-max
+  thinking:
+    type: disabled
+  max_tokens: 4096
+  messages: []

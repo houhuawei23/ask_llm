@@ -3,19 +3,17 @@
 import getpass
 import os
 import re
-import shutil
 from pathlib import Path
 
 import yaml
 from loguru import logger
 
 from ask_llm.config.manager import ConfigManager
-from ask_llm.config.providers_catalog import load_first_providers_yml
 from ask_llm.core.checkpoint import atomic_write_text
 from ask_llm.engine.task_models import ModelConfig
 from ask_llm.utils.api_key_gate import (
-    PROVIDERS_WITHOUT_API_KEYS,
     api_key_is_missing_or_unresolved,
+    is_keyless,
     provider_env_var_name,
 )
 from ask_llm.utils.console import console
@@ -69,8 +67,6 @@ def set_config_value(
     config_path: str | Path,
     dotted_path: str,
     value_str: str,
-    *,
-    mode: int | None = None,
 ) -> bool:
     """Set ``dotted_path`` to *value_str* in the YAML file at *config_path*.
 
@@ -78,8 +74,9 @@ def set_config_value(
     the target line's value is edited in place — every other line, including
     comments, is byte-identical. When any key along the path is missing, the
     file falls back to a load-modify-dump rewrite through
-    :func:`atomic_write_text` (comments in that file are normalized; *mode*
-    e.g. 0o600 for secret files still applies).
+    :func:`atomic_write_text` (comments in that file are normalized). This
+    file must never receive secrets: keys live in environment variables, so
+    no restricted-mode (0600) write path is needed.
 
     Returns True when the in-place edit path was used.
     """
@@ -136,7 +133,7 @@ def set_config_value(
         lines[target_idx] = (
             f"{line_indent}{key_text}:{sep}{new_value}{' ' + comment if comment else ''}{eol}"
         )
-        atomic_write_text(path, "".join(lines), mode=mode)
+        atomic_write_text(path, "".join(lines))
         return True
 
     # Missing key: load-modify-dump rewrite (comments normalized), atomically.
@@ -161,7 +158,7 @@ def set_config_value(
         parsed_value = value_str
     node[keys[-1]] = parsed_value
     payload = yaml.dump(data, default_flow_style=False, allow_unicode=True, sort_keys=False)
-    atomic_write_text(path, payload, mode=mode)
+    atomic_write_text(path, payload)
     return False
 
 
@@ -289,7 +286,7 @@ class InteractiveConfigHelper:
             ValueError: If API key cannot be configured or is invalid
         """
         # Keyless providers (local services) need no API key
-        if provider_name in PROVIDERS_WITHOUT_API_KEYS:
+        if is_keyless(provider_name):
             return
 
         provider_config = self.config_manager.get_provider_config(provider_name)
@@ -323,14 +320,9 @@ class InteractiveConfigHelper:
                 apply_interactive_key(self.config_manager, provider_name, entered_key)
                 provider_config = self.config_manager.get_provider_config(provider_name)
 
-                # Ask if user wants to save to config file
-                save_to_file = console.confirm(
-                    "Save API key to configuration file? (not recommended for security)",
-                    default=False,
-                )
-
-                if save_to_file:
-                    self._save_api_key_to_config(provider_name, entered_key)
+                # Keys are never written to disk: provider data lives in the
+                # fact source, so persistence is the user's env var.
+                console.print_info(self._manual_key_hint(provider_name))
 
         # Test API key validity
         console.print()
@@ -354,76 +346,9 @@ class InteractiveConfigHelper:
             logger.error(f"Failed to test API key for {provider_name}: {e}")
             raise ValueError(f"Failed to validate API key for '{provider_name}': {e}") from e
 
-    def _save_api_key_to_config(self, provider_name: str, api_key: str) -> None:
-        """
-        Save API key to the user's providers.yml (never cwd, never packaged).
-
-        The write target is always ``~/.config/ask_llm/providers.yml``: a
-        ``providers.yml`` in the working directory is project-local reference
-        data, and the packaged copy is a shared/possibly-symlinked file —
-        neither may receive secrets. When the user file does not exist yet it
-        is seeded from the resolved catalog copy so no provider data is lost.
-        The write is atomic and the file is restricted to 0600.
-
-        Args:
-            provider_name: Provider name
-            api_key: API key to save
-        """
-        config_path = Path.home() / ".config" / "ask_llm" / "providers.yml"
-
-        try:
-            if not config_path.exists():
-                seeded = self._seed_user_providers_yml(config_path)
-                if not seeded:
-                    console.print_warning(
-                        f"Could not find a providers.yml catalog to seed {config_path}"
-                    )
-                    console.print_info(self._manual_key_hint(provider_name))
-                    return
-
-            # Update API key via the shared comment-preserving setter (5.3):
-            # existing files keep their comments byte-identical; only a key
-            # that doesn't exist yet triggers a normalized rewrite.
-            try:
-                preserved = set_config_value(
-                    config_path,
-                    f"providers.{provider_name}.api_key",
-                    api_key,
-                    mode=0o600,
-                )
-            except Exception as e:
-                console.print_warning(f"Failed to save API key to config file: {e}")
-                console.print_info(self._manual_key_hint(provider_name))
-                return
-
-            console.print_success(f"API key saved to {config_path} (permissions 0600)")
-            if not preserved:
-                console.print_warning(
-                    "Note: YAML comments/formatting in the file may have been normalized."
-                )
-            logger.info(f"API key saved to {config_path}")
-
-        except Exception as e:
-            console.print_warning(f"Failed to save API key to config file: {e}")
-            console.print_info(self._manual_key_hint(provider_name))
-
-    @staticmethod
-    def _seed_user_providers_yml(config_path: Path) -> bool:
-        """Seed the user providers.yml from the resolved catalog copy, if any.
-
-        Copies the file *bytes* so comments and structure survive; the caller
-        then applies the key update on top.
-        """
-        catalog_data, catalog_path = load_first_providers_yml()
-        if catalog_data is None or catalog_path is None:
-            return False
-        config_path.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(catalog_path, config_path)
-        return True
-
     @staticmethod
     def _manual_key_hint(provider_name: str) -> str:
         return (
-            f"You can manually set the API key in your providers.yml file "
-            f"or use environment variable: {provider_env_var_name(provider_name)}"
+            f"To persist the key, export it in your shell profile: "
+            f"export {provider_env_var_name(provider_name)}=..."
         )

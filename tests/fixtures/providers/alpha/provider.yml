@@ -1,0 +1,19 @@
+schema_version: 1
+
+id: alpha
+type: llm
+status: active
+
+protocols:
+  openai:
+    base_url: https://api.alpha.example.com/v1
+    auth: bearer
+
+credentials:
+  default:
+    key_env: ALPHA_API_KEY
+  sub:
+    key_env: ALPHA_SUB_KEY
+
+default_model: alpha-max
+timeout: 120.0

@@ -1,0 +1,30 @@
+schema_version: 1
+
+id: alpha-max
+name: Alpha Max
+context_window: 131072
+max_output_tokens: 32768
+max_output_default: 8192
+default_output_tokens:
+  non_thinking: 4096
+  thinking: 16384
+
+capabilities:
+  thinking: true
+  tool_calls: true
+  json_output: false
+
+pricing:
+  currency: CNY
+  unit: per_1m_tokens
+  periods:
+    off_peak:
+      input: 1.0
+      input_cache_miss: 2.0
+      input_cache_hit: 0.2
+      output: 4.0
+    peak:
+      input: 2.0
+      input_cache_miss: 4.0
+      input_cache_hit: 0.4
+      output: 8.0

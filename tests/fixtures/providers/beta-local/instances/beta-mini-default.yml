@@ -1,0 +1,12 @@
+meta:
+  id: beta-mini-default
+  provider: beta-local
+  api: chat-completions
+  endpoint: openai
+  purpose: fixture keyless local instance (no schema_version, like real kimi)
+  targets: [ask-llm, default]
+
+request:
+  model: beta-mini
+  options:
+    num_ctx: 8192

@@ -445,16 +445,19 @@ class UnifiedConfig(BaseModel):
     def get_provider_config(self, name: str | None = None) -> ProviderConfig:
         """Return the config for *name* (or the default provider).
 
-        Falls back to the first configured provider when no default is set,
-        so a config file that only declares one provider works as-is.
-
         Raises:
-            ValueError: If the provider is unknown (message lists what exists).
+            ValueError: If no default is set or the provider is unknown
+                (message lists what exists).
         """
         provider_name = name or self.default_provider
         if not provider_name:
-            provider_name = next(iter(self.providers))
+            available = ", ".join(sorted(self.providers))
+            raise ValueError(
+                "No default provider set. Use --provider, set default_provider "
+                f"in ~/.config/ask_llm/config.yml, or export ASK_LLM_DEFAULT_PROVIDER. "
+                f"Available providers: {available}"
+            )
         if provider_name not in self.providers:
-            available = ", ".join(self.providers.keys())
+            available = ", ".join(sorted(self.providers))
             raise ValueError(f"Provider '{provider_name}' not found. Available: {available}")
         return self.providers[provider_name]

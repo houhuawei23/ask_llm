@@ -112,7 +112,7 @@ def test_cli_errors_lets_usage_errors_through():
 
     from ask_llm.cli.errors import cli_errors
 
-    with pytest.raises(click.exceptions.UsageError), cli_errors("format"):
+    with pytest.raises(typer.BadParameter), cli_errors("format"):
         raise typer.BadParameter("多个输入文件不能使用单个 Markdown 文件作为输出")
 
 

@@ -71,7 +71,7 @@ package-dir = { "" = "src" }
 where = ["src"]
 
 [tool.setuptools.package-data]
-"ask_llm.config" = ["default_config.yml", "providers.yml"]
+"ask_llm.config" = ["default_config.yml"]
 "ask_llm" = ["prompts/**/*.md", "prompts/**/*.yml"]
 
 [tool.mypy]

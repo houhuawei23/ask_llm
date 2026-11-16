@@ -408,6 +408,9 @@ class TestTransPerFileBatching:
         output_dir.mkdir()
 
         captured_calls: list[list[BatchTask]] = []
+        # The sample config carries its own default provider + literal key;
+        # drop the conftest env default so the config file decides.
+        monkeypatch.delenv("ASK_LLM_DEFAULT_PROVIDER", raising=False)
         fake = self._make_fake_run_global_batch_tasks(captured_calls)
         monkeypatch.setattr(
             "ask_llm.batch.command_runner.run_global_batch_tasks",
@@ -445,6 +448,10 @@ class TestTransPerFileBatching:
 
         from ask_llm.cli import app
         from ask_llm.core.models import RequestMetadata
+
+        # The sample config carries its own default provider + literal key;
+        # drop the conftest env default so the config file decides.
+        monkeypatch.delenv("ASK_LLM_DEFAULT_PROVIDER", raising=False)
 
         (temp_dir / "ok.md").write_text("Good content")
         (temp_dir / "bad.md").write_text("Bad content")

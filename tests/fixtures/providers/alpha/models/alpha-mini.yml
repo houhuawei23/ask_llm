@@ -1,0 +1,17 @@
+schema_version: 1
+
+id: alpha-mini
+name: Alpha Mini
+context_window: 32768
+
+capabilities:
+  thinking: false
+  tool_calls: true
+  json_output: true
+
+pricing:
+  currency: CNY
+  unit: per_1m_tokens
+  input: 0.5
+  input_cache_hit: 0.05
+  output: 1.5
