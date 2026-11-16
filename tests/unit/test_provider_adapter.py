@@ -11,6 +11,7 @@ import subprocess
 import sys
 from types import SimpleNamespace
 from typing import Any, ClassVar
+import openai
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -126,37 +127,40 @@ class _CompletionStub:
         # ``openai`` sits on the litellm module handle itself (litellm does
         # ``import openai``), mirroring how the adapter reaches the base class.
         self.lit = SimpleNamespace(completion=self.completion, exceptions=exc, openai=exc.openai)
-        self.http_handlers: list[_FakeHTTPHandler] = []
+        self.http_handlers: list[_FakeOpenAIClient] = []
 
-    def with_http_handler(self) -> _CompletionStub:
-        """Expose ``lit.llms.custom_httpx.http_handler.HTTPHandler`` (real-litellm shape)."""
-        handlers = self.http_handlers
+    def with_openai_client(self) -> _CompletionStub:
+        """Patch ``openai.OpenAI`` so per-call clients are fakes (records close)."""
+        self.clients = self.http_handlers  # keep the attribute name tests use
 
-        def _handler_cls(**kwargs):
-            handler = _FakeHTTPHandler(timeout=kwargs.get("timeout"))
-            handlers.append(handler)
-            return handler
+        def _client_cls(**kwargs):
+            client = _FakeOpenAIClient(**kwargs)
+            self.clients.append(client)
+            return client
 
-        self.lit.llms = SimpleNamespace(
-            custom_httpx=SimpleNamespace(http_handler=SimpleNamespace(HTTPHandler=_handler_cls))
-        )
+        self._openai_patcher = patch.object(openai, "OpenAI", _client_cls)
         return self
 
     def __enter__(self):
-        p = patch("ask_llm.engine.provider_adapter._litellm", return_value=self.lit)
-        p.start()
-        self._patcher = p
+        self._lit_patcher = patch("ask_llm.engine.provider_adapter._litellm", return_value=self.lit)
+        self._lit_patcher.start()
+        if getattr(self, "_openai_patcher", None):
+            self._openai_patcher.start()
         return self
 
     def __exit__(self, *exc: Any):
-        self._patcher.stop()
+        if getattr(self, "_openai_patcher", None):
+            self._openai_patcher.stop()
+        self._lit_patcher.stop()
         return False
 
 
-class _FakeHTTPHandler:
-    """Stand-in for litellm's per-call ``HTTPHandler`` (records close)."""
+class _FakeOpenAIClient:
+    """Stand-in for the per-call ``openai.OpenAI`` client (records close)."""
 
-    def __init__(self, timeout: Any = None):
+    def __init__(self, api_key: Any = None, base_url: Any = None, timeout: Any = None, **kw):
+        self.api_key = api_key
+        self.base_url = base_url
         self.timeout = timeout
         self.closed = False
 
@@ -682,19 +686,23 @@ def test_process_with_metadata_falls_back_to_estimates():
 
 
 # ---------------------------------------------------------------------------
-# Per-call HTTP handler (litellm shared-client cold-start race, litellm#14852)
+# Per-call OpenAI client (litellm#14852 shared-pool race; litellm >=1.7x
+# requires the OpenAI SDK client shape: reads client.api_key / client._base_url)
 
 
-def test_no_client_key_without_llms_on_handle():
-    # Stub without ``lit.llms`` → graceful fallback: no client param, litellm
+def test_no_client_when_openai_unavailable():
+    # openai.OpenAI failing → graceful fallback: no client param, litellm
     # uses its own default (shared) client.
-    with _CompletionStub(return_value=_response()) as stub:
+    with (
+        _CompletionStub(return_value=_response()).with_openai_client() as stub,
+        patch.object(openai, "OpenAI", side_effect=RuntimeError("no openai")),
+    ):
         make_adapter().call(prompt="x")
     assert "client" not in stub.completion.call_args.kwargs
 
 
 def test_per_call_client_passed_and_closed_nonstream():
-    stub = _CompletionStub(return_value=_response()).with_http_handler()
+    stub = _CompletionStub(return_value=_response()).with_openai_client()
     with stub:
         make_adapter().call(prompt="x")
     assert len(stub.http_handlers) == 1
@@ -702,9 +710,18 @@ def test_per_call_client_passed_and_closed_nonstream():
     assert stub.completion.call_args.kwargs["client"] is stub.http_handlers[0]
 
 
+def test_per_call_client_carries_key_and_base():
+    stub = _CompletionStub(return_value=_response()).with_openai_client()
+    with stub:
+        make_adapter().call(prompt="x")
+    client = stub.http_handlers[0]
+    assert client.api_key  # non-empty
+    assert client.base_url  # provider api_base forwarded
+
+
 def test_stream_closes_client_on_completion():
     upstream = [_stream_chunk(_FakeDelta(content="a")), _stream_chunk(_FakeDelta(content="b"))]
-    stub = _CompletionStub(return_value=iter(upstream)).with_http_handler()
+    stub = _CompletionStub(return_value=iter(upstream)).with_openai_client()
     with stub:
         gen = make_adapter().call(prompt="x", stream=True)
         list(gen)
@@ -716,7 +733,7 @@ def test_stream_closes_client_on_error():
         yield _stream_chunk(_FakeDelta(content="ok"))
         raise ValueError("kaboom")
 
-    stub = _CompletionStub(return_value=_boom()).with_http_handler()
+    stub = _CompletionStub(return_value=_boom()).with_openai_client()
     with stub, pytest.raises(RuntimeError, match="Stream failed"):
         list(make_adapter().call(prompt="x", stream=True))
     assert stub.http_handlers[0].closed is True
@@ -726,7 +743,7 @@ def test_stream_abandon_closes_client():
     upstream = iter(
         [_stream_chunk(_FakeDelta(content="a")), _stream_chunk(_FakeDelta(content="b"))]
     )
-    stub = _CompletionStub(return_value=upstream).with_http_handler()
+    stub = _CompletionStub(return_value=upstream).with_openai_client()
     with stub:
         gen = make_adapter().call(prompt="x", stream=True)
         next(gen)
@@ -735,7 +752,7 @@ def test_stream_abandon_closes_client():
 
 
 def test_completion_error_closes_client_nonstream():
-    stub = _CompletionStub().with_http_handler()
+    stub = _CompletionStub().with_openai_client()
     stub.completion.side_effect = ValueError("boom")
     with stub, pytest.raises(RuntimeError, match="API call failed: boom"):
         make_adapter().call(prompt="x")

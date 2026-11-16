@@ -217,20 +217,31 @@ def _usage_from(response: Any) -> TokenUsage | None:
     return TokenUsage(input_tokens=prompt, output_tokens=completion, cache_hit_tokens=cache_hit)
 
 
-def _fresh_http_client(lit: Any, timeout: float) -> Any:
-    """Build a per-call litellm ``HTTPHandler`` (``None`` when unavailable).
+def _fresh_http_client(
+    lit: Any, timeout: float, api_key: str | None = None, api_base: str | None = None
+) -> Any:
+    """Build a per-call OpenAI SDK client (``None`` when unavailable).
 
-    Reached through the litellm module handle so tests can stub it (a stub
-    without the ``llms`` attribute yields ``None``) and so a litellm internal
-    restructure degrades gracefully to litellm's own shared-client behavior.
+    Recent litellm builds (e.g. 1.109.0) expect ``params["client"]`` to be an
+    OpenAI SDK client — their openai route reads ``client.api_key`` and
+    ``client._base_url`` — so the old ``HTTPHandler`` shape no longer works.
+    A fresh SDK client per call also keeps the litellm#14852 fix intact: no
+    shared httpx pool across concurrent streams, so a sibling request's
+    teardown cannot close a live socket. Degrades to ``None`` (litellm's own
+    shared client) when openai is unavailable.
     """
+    del lit  # kept for stub symmetry with earlier HTTPHandler builds
     try:
-        import httpx
+        import openai
 
-        handler_cls = lit.llms.custom_httpx.http_handler.HTTPHandler
-        return handler_cls(timeout=httpx.Timeout(timeout, connect=5.0))
+        return openai.OpenAI(
+            api_key=api_key or "sk-empty",
+            base_url=api_base or None,
+            timeout=timeout,
+            max_retries=0,
+        )
     except Exception as e:
-        logger.debug(f"Per-call HTTP handler unavailable ({e}); using litellm default client.")
+        logger.debug(f"Per-call OpenAI client unavailable ({e}); using litellm default client.")
         return None
 
 
@@ -428,7 +439,9 @@ class LiteLLMProviderAdapter:
         # no shared pool to corrupt — verified 7/7 concurrent streams vs 1/7 on
         # the shared client. Falls back to litellm's default (None) when its
         # internals move underneath the <2.0.0 pin.
-        client = _fresh_http_client(lit, self.config.timeout)
+        client = _fresh_http_client(
+            lit, self.config.timeout, api_key=self._api_key(provider), api_base=self.config.api_base
+        )
         if client is not None:
             params["client"] = client
         try:
