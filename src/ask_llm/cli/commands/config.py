@@ -239,9 +239,7 @@ def config(
 
                 pc = config.providers[name]
 
-                if not is_keyless(name) and api_key_is_missing_or_unresolved(
-                    pc.api_key
-                ):
+                if not is_keyless(name) and api_key_is_missing_or_unresolved(pc.api_key):
                     console.print_warning(f"[{name}] API key not configured")
                     if explicit_target:
                         any_failed = True

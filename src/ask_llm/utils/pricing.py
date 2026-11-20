@@ -30,8 +30,7 @@ def load_providers_pricing(
         return pricing, None
 
     for prov_id, prov_cfg in catalog.providers.items():
-        if not isinstance(prov_cfg, dict):
-            continue
+        # catalog.providers 已注解为 dict[str, dict[str, Any]]，无需 isinstance 防线
         for m in prov_cfg.get("models") or []:
             if not isinstance(m, dict):
                 continue

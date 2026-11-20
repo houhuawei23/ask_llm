@@ -139,7 +139,7 @@ class ChunkedLLMJob:
         assert result.metadata is not None
         # BatchResult.content is the *input* echo; the model output lives in
         # ``response`` (the same field the translation exporters consume).
-        return result.response, result.metadata
+        return result.response or "", result.metadata
 
     def _resolve_template(self, error_msg: str) -> str:
         """Return the effective prompt template, loading from file if needed.

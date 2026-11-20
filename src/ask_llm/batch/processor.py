@@ -265,7 +265,9 @@ class GlobalBatchProcessor:
                     task.task_kind,
                     input_token_estimate,
                 )
-                model_key = task.model_settings.model_key if task.model_settings else "unknown/model"
+                model_key = (
+                    task.model_settings.model_key if task.model_settings else "unknown/model"
+                )
                 task_meta[task.task_id] = (input_token_estimate, estimated_output, model_key)
             num_slots = max(1, min(total_slots, len(pending_tasks)))
             presenter: ProgressPresenter | NullProgressPresenter = ProgressPresenter(
