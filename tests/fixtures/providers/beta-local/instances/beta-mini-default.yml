@@ -3,8 +3,9 @@ meta:
   provider: beta-local
   api: chat-completions
   endpoint: openai
-  purpose: fixture keyless local instance (no schema_version, like real kimi)
-  targets: [ask-llm, default]
+  purpose: fixture keyless local instance (no schema_version, like real kimi;
+    no "default" target so the default_model fallback path stays covered)
+  targets: [ask-llm]
 
 request:
   model: beta-mini

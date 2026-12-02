@@ -38,6 +38,12 @@ class TestCredentialGrouping:
     def test_default_credential_uses_provider_id(self, catalog):
         assert "alpha" in catalog.providers
 
+    def test_entries_differ_only_in_api_key(self, catalog):
+        # Instances no longer carry the credentials dimension: every entry of
+        # a provider exposes the same model list; the key is call-time choice.
+        for key in ("base_url", "default_model", "timeout", "models"):
+            assert catalog.providers["alpha-sub"][key] == catalog.providers["alpha"][key]
+
 
 class TestInstanceSelection:
     def test_ask_llm_chat_completions_instances_become_models(self, catalog):
@@ -57,7 +63,8 @@ class TestDefaultModel:
         assert catalog.providers["alpha"]["default_model"] == "alpha-max-default"
 
     def test_falls_back_to_first_model_without_default_target(self, catalog):
-        assert catalog.providers["alpha-sub"]["default_model"] == "alpha-mini-sub"
+        # beta-local has no instance with the "default" target.
+        assert catalog.providers["beta-local"]["default_model"] == "beta-mini-default"
 
 
 class TestModelEntryFlattening:
@@ -85,7 +92,10 @@ class TestModelEntryFlattening:
         }
 
     def test_flat_pricing_passthrough(self, catalog):
-        model = catalog.providers["alpha-sub"]["models"][0]
+        model = next(
+            m for m in catalog.providers["alpha-sub"]["models"]
+            if m["name"] == "alpha-mini-sub"
+        )
         assert model["pricing_per_million_tokens"] == {
             "input": 0.5,
             "input_cache_hit": 0.05,

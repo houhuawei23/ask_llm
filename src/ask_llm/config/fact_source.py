@@ -13,8 +13,11 @@ Selection semantics (mirrors the old ``apictl.py render_ask_llm``):
 - provider in: ``type == "llm"`` with a ``protocols.openai`` entry
 - model in: instances with ``targets ∋ "ask-llm"`` and ``api ==
   "chat-completions"``; the instance ``meta.id`` IS the ask-llm model name
-- one catalog entry per provider x credentials group; entry id is the
-  provider id for the default group, ``"<id>-<cred>"`` otherwise
+- one catalog entry per provider x credentials group (groups come from
+  ``provider.yml credentials``, NOT from instances — instances describe
+  model x request profile only; the key is chosen at call time by picking
+  the entry); entry id is the provider id for the default group,
+  ``"<id>-<cred>"`` otherwise; every entry carries the same model list
 - groups without ``key_env`` are skipped with a warning, unless the provider
   is ``no_auth`` (then ``api_key: ""`` and the entry is keyless)
 
@@ -236,16 +239,18 @@ def _flatten_provider(
     timeout = raw.get("timeout", 300.0)
     no_auth = bool(raw.get("no_auth"))
 
-    groups: dict[str, list[dict[str, Any]]] = {}
-    for inst in instances:
-        groups.setdefault(inst.get("credentials") or "default", []).append(inst)
+    # Groups come from provider.yml credentials (not from instances): every
+    # entry exposes the same model list and differs only in api_key.
+    if no_auth or not credentials:
+        groups: dict[str, dict[str, Any]] = {"default": {}}
+    else:
+        groups = dict(credentials)
 
     entries: dict[str, dict[str, Any]] = {}
     keyless: set[str] = set()
-    for cred, insts in sorted(groups.items()):
-        cred_cfg = credentials.get(cred) or {}
-        key_env = cred_cfg.get("key_env")
+    for cred, cred_cfg in sorted(groups.items()):
         entry_id = provider_id if cred == "default" else f"{provider_id}-{cred}"
+        key_env = (cred_cfg or {}).get("key_env")
 
         if no_auth or not credentials:
             api_key = ""
@@ -259,15 +264,15 @@ def _flatten_provider(
             api_key = f"${{{key_env}}}"
 
         default_model = next(
-            (i["name"] for i in insts if "default" in (i.get("targets") or [])),
-            insts[0]["name"],
+            (i["name"] for i in instances if "default" in (i.get("targets") or [])),
+            instances[0]["name"],
         )
         entries[entry_id] = {
             "base_url": base_url,
             "api_key": api_key,
             "default_model": default_model,
             "timeout": timeout,
-            "models": [i["entry"] for i in insts],
+            "models": [i["entry"] for i in instances],
         }
     return entries, keyless
 
@@ -316,7 +321,6 @@ def _load_ask_llm_instances(
             {
                 "name": name,
                 "targets": targets,
-                "credentials": meta.get("credentials") or "default",
                 "entry": _model_entry(name, str(api_model), request, cards),
             }
         )
