@@ -1,6 +1,7 @@
 """Tests for the API-Providers fact-source reader (config/fact_source.py)."""
 
 import pytest
+from pydantic import SecretStr
 
 from ask_llm.config.fact_source import (
     Catalog,
@@ -27,13 +28,19 @@ class TestProviderFiltering:
     def test_entry_shape(self, catalog):
         entry = catalog.providers["alpha"]
         assert entry["base_url"] == "https://api.alpha.example.com/v1"
-        assert entry["api_key"] == "${ALPHA_API_KEY}"
+        assert entry["api_key"].get_secret_value() == "${ALPHA_API_KEY}"
         assert entry["timeout"] == 120.0
+
+    def test_api_key_is_secretstr_and_masked_in_repr(self, catalog):
+        entry = catalog.providers["alpha"]
+        assert isinstance(entry["api_key"], SecretStr)
+        assert "${ALPHA_API_KEY}" not in repr(entry)
+        assert "${ALPHA_API_KEY}" not in str(entry)
 
 
 class TestCredentialGrouping:
     def test_non_default_credential_gets_suffixed_entry(self, catalog):
-        assert catalog.providers["alpha-sub"]["api_key"] == "${ALPHA_SUB_KEY}"
+        assert catalog.providers["alpha-sub"]["api_key"].get_secret_value() == "${ALPHA_SUB_KEY}"
 
     def test_default_credential_uses_provider_id(self, catalog):
         assert "alpha" in catalog.providers
@@ -115,7 +122,7 @@ class TestModelEntryFlattening:
 class TestKeyless:
     def test_no_auth_provider_is_keyless(self, catalog):
         assert "beta-local" in catalog.keyless
-        assert catalog.providers["beta-local"]["api_key"] == ""
+        assert catalog.providers["beta-local"]["api_key"].get_secret_value() == ""
 
     def test_keyless_provider_names_accessor(self):
         assert "beta-local" in keyless_provider_names()

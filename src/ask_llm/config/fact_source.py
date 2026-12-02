@@ -23,7 +23,8 @@ Selection semantics (mirrors the old ``apictl.py render_ask_llm``):
 
 Keys are never read from disk — entries carry ``${KEY_ENV}`` placeholders
 that are resolved per :func:`load_catalog` call so in-process env changes are
-honored despite the parse cache.
+honored despite the parse cache; resolved ``api_key`` values are ``SecretStr``
+(masked in repr/print/logs).
 """
 
 from __future__ import annotations
@@ -36,6 +37,7 @@ from typing import Any
 
 import yaml
 from loguru import logger
+from pydantic import SecretStr
 
 from ask_llm.config.env import resolve_env_vars
 
@@ -159,10 +161,17 @@ def _resolve_catalog(catalog: Catalog) -> Catalog:
     """Resolve ``${VAR}`` placeholders per call; the cached copy stays raw.
 
     ``resolve_env_vars`` builds new containers, so the cached catalog is never
-    mutated and in-process env changes stay effective.
+    mutated and in-process env changes stay effective. Resolved ``api_key``
+    values are wrapped in ``SecretStr`` so any repr/print/log of the catalog
+    masks the key instead of leaking it; real values are only unwrapped at
+    the provider boundary (``ProviderConfig.api_key`` is itself ``SecretStr``).
     """
+    resolved = resolve_env_vars(catalog.providers)
+    for entry in resolved.values():
+        if isinstance(entry.get("api_key"), str):
+            entry["api_key"] = SecretStr(entry["api_key"])
     return Catalog(
-        providers=resolve_env_vars(catalog.providers),
+        providers=resolved,
         keyless=catalog.keyless,
         source_dir=catalog.source_dir,
     )
