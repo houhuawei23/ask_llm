@@ -11,8 +11,9 @@ model-limits contracts are unchanged:
 Selection semantics (mirrors the old ``apictl.py render_ask_llm``):
 
 - provider in: ``type == "llm"`` with a ``protocols.openai`` entry
-- model in: instances with ``targets ∋ "ask-llm"`` and ``api ==
-  "chat-completions"``; the instance ``meta.id`` IS the ask-llm model name
+- model in: instances with ``targets ∋ "ask-llm"`` and no ``api`` field
+  (protocol-agnostic profile instances) or ``api == "chat-completions"``;
+  the instance ``meta.id`` IS the ask-llm model name
 - one catalog entry per provider x credentials group (groups come from
   ``provider.yml credentials``, NOT from instances — instances describe
   model x request profile only; the key is chosen at call time by picking
@@ -316,7 +317,12 @@ def _load_ask_llm_instances(
             continue
         meta = inst.get("meta") or {}
         targets = meta.get("targets") or []
-        if "ask-llm" not in targets or meta.get("api") != "chat-completions":
+        if "ask-llm" not in targets:
+            continue
+        inst_api = meta.get("api")
+        # 画像实例（无 api 字段）的 canonical 请求就是 chat-completions 形态；
+        # 其余 api-bound 契约（messages/responses/fim/…）不进 ask-llm。
+        if inst_api is not None and inst_api != "chat-completions":
             continue
         request = dict(inst.get("request") or {})
         api_model = request.pop("model", None) or provider_default_model
