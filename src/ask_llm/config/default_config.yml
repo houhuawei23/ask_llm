@@ -31,7 +31,10 @@ translation:
   max_concurrent_api_calls: 12   # Alias for threads
   retries: 3
   balance_translation_chunks: true   # split/merge by tiktoken so parallel requests are similar cost
-  max_chunk_tokens: 10000            # target max body tokens per chunk after rebalance
+  # Lowered from 10000 (2.24.1) after large chunks showed sporadic "lost in the
+  # middle" section skips; 6000 is the pre-increase value and keeps requests
+  # small enough for the structure-completeness check to catch a bad chunk.
+  max_chunk_tokens: 6000             # target max body tokens per chunk after rebalance
   max_output_tokens: 20000           # completion cap per chunk (avoid truncation vs old engine default 2000)
   preserve_format: true
   include_original: false

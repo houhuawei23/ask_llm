@@ -522,3 +522,71 @@ class TestTransPerFileBatching:
         assert result.exit_code == 1, result.output
         assert (output_dir / "ok_trans.md").exists()
         assert not (output_dir / "bad_trans.md").exists()
+
+    def test_missing_middle_section_is_partial_and_nonzero_exit(
+        self, temp_dir, sample_config_file, monkeypatch
+    ):
+        """A non-empty response that skips a mid-chunk heading must fail the job."""
+        from typer.testing import CliRunner
+
+        from ask_llm.cli import app
+        from ask_llm.core.models import RequestMetadata
+
+        monkeypatch.delenv("ASK_LLM_DEFAULT_PROVIDER", raising=False)
+        source = "# Section A\n\nA body\n\n## Section B\n\nB body\n\n## Section C\n\nC body\n"
+        (temp_dir / "paper.md").write_text(source, encoding="utf-8")
+        output_dir = temp_dir / "out"
+        output_dir.mkdir()
+
+        class _FakeProcessor:
+            auth_error_logged = False
+
+        def fake_run(tasks, *args, **kwargs):
+            on_result = kwargs.get("on_result")
+            results = []
+            for task in tasks:
+                result = BatchResult(
+                    task_id=task.task_id,
+                    prompt=task.prompt,
+                    content=task.content,
+                    model_settings=task.model_settings,
+                    # B is silently skipped — the reported failure mode.
+                    response="# 甲\n\n甲正文\n\n## 丙\n\n丙正文",
+                    status=TaskStatus.SUCCESS,
+                    metadata=RequestMetadata(
+                        provider="test_provider",
+                        model="test-model",
+                        temperature=0.5,
+                        input_tokens=1,
+                        output_tokens=1,
+                        latency=0.1,
+                    ),
+                )
+                results.append(result)
+                if on_result is not None:
+                    on_result(result)
+            return results, _FakeProcessor()
+
+        monkeypatch.setattr("ask_llm.batch.command_runner.run_global_batch_tasks", fake_run)
+
+        result = CliRunner().invoke(
+            app,
+            [
+                "trans",
+                str(temp_dir / "paper.md"),
+                "-o",
+                str(output_dir),
+                "--config",
+                str(sample_config_file),
+                "--threads",
+                "1",
+            ],
+        )
+
+        assert result.exit_code == 1, result.output
+        assert "chunk 0 structure incomplete" in result.output
+        assert "lost headings/math/image links" in result.output
+        assert "partial" in result.output
+        exported = (output_dir / "paper_trans.md").read_text(encoding="utf-8")
+        assert "Section B" in exported  # original kept for the broken chunk
+        assert "甲正文" not in exported

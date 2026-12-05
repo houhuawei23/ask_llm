@@ -1,5 +1,41 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- **翻译提示词术语口径**：`prompts/tech-paper-trans-compact.md` 把旧的「术语、专有名词统一标注 `中文译名（英文原名）`」拆为四类：学科领域术语每次出现都写 `中文（英文原文）`（英文原文照抄，不改大小写 / 单复数 / 连字符）；专有名词只保留英文；惯用缩写沿用原文、不额外补写；普通词与公式 / 引用 / 链接不标注。同步改写译文示例，去掉旧示例中原文没有的 `AGI` 缩写与非重点加粗。
+
+## 2.28.1 (2026-11-26)
+
+修复大块翻译的随机「中部漏译」：非空响应中出现整节标题与正文缺失时，此前工具仍报
+success、checkpoint 记为 SUCCESS，`--resume` 永久跳过坏块。本次加三道离线校验闸门并
+下调默认块大小，全程不调用付费 API。
+
+### Fixed
+
+- **逐块结构指纹校验**：新增纯函数模块 `core/structure_fingerprint.py`，比较源块与译文的
+  标题数（行首 `^#{1,6}\s`）、未转义 `$` / `$$` 定界符对数与 `![` 图片链接数；代码围栏、
+  行内代码与 `\$` 转义已排除以避误报。译文任一计数低于源计数时 loguru 输出含 chunk id 与
+  三类源/译计数的 warning，导出时该块回退原文，不再静默交付半截译文。
+- **校验早于 checkpoint 合并**：`run_with_checkpoint` 新增 `validate_result` 前置钩子，在
+  `_on_result` 中先校验再 `checkpoint.merge()`；结构损失的结果被降为 FAILED，
+  `--resume` 会重跑而非跳过。翻译管线额外在导出时做第二遍校验（覆盖 resume /
+  all-previously-completed / JSON 导出）。
+- **job / CLI 状态如实反映**：结构损失与失败分块一并计入 `TranslationJobResult.partial`，
+  `success=False`，会话计入 `failed_files`，CLI 退出码非 0。
+- **默认块大小回调**：包内置 `translation.max_chunk_tokens` 由 10000 降回 6000（2.24.1
+  之前的值），降低单次请求出现「lost in the middle」的概率；schema 与 docs 中更保守的
+  2400 默认值不变。
+- **提示词逐标题对齐**：`prompts/tech-paper-trans-compact.md` 明确要求先核对源块全部标题
+  清单（内部检查、不输出清单），再逐节翻译，不得省略任何标题或正文，特别强调块中部。
+
+### Tests
+
+- 新增离线单测覆盖中间标题缺失识别、代码围栏/表格/转义/图片不误报、导出 warning 与原文
+  回退、job 标 partial、校验顺序早于 checkpoint merge、配置默认值；新增 CLI 集成测试验证
+  漏译时退出码非 0。全量 `uv run pytest` 通过。
+
 ## 2.28.0 (unreleased)
 
 合并 upstream 的 2.26.0（架构重构、fallback 栈删除）与 2.27.0（litellm 迁移）

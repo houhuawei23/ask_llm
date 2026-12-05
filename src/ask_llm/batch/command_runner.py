@@ -145,6 +145,10 @@ class CheckpointRunOutcome:
     interrupted: bool = False
     all_previously_completed: bool = False  # nothing left to run
     checkpoint_deleted: bool = False
+    # Task ids rejected by ``validate_result`` (e.g. structural loss). They are
+    # FAILED and not checkpointed, but callers still need to know the file is a
+    # *partial* translation rather than a generic failure.
+    structure_rejected: list[int] = field(default_factory=list)
     processor: GlobalBatchProcessor | None = field(default=None, repr=False)
 
 
@@ -164,6 +168,7 @@ def run_with_checkpoint(
     show_progress: bool = True,
     clamp_workers_to_task_count: bool = False,
     stream_api: bool = True,
+    validate_result: Callable[[BatchResult], str | None] | None = None,
 ) -> CheckpointRunOutcome:
     """Run *tasks* under the shared checkpoint lifecycle.
 
@@ -179,6 +184,10 @@ def run_with_checkpoint(
         max_workers: Concurrency for the runner.
         verbose / show_progress / clamp_workers_to_task_count / stream_api:
             Forwarded to ``run_global_batch_tasks``.
+        validate_result: Optional pre-merge gate called with each SUCCESS
+            result. A non-None return value rejects the result: it is marked
+            FAILED and never merged into the checkpoint, so ``--resume``
+            re-runs it instead of skipping a structurally incomplete chunk.
 
     Returns:
         :class:`CheckpointRunOutcome` with merged results and lifecycle flags.
@@ -235,6 +244,7 @@ def run_with_checkpoint(
     # whole run; the graceful Ctrl-C path (B5) already drains and reaches the
     # final save below.
     inc_state = {"since_save": 0}
+    structure_rejected: list[int] = []
     # H2/2.25: on_result fires from per-lane worker threads in multi-lane runs,
     # so merge + counter + save must be atomic or two lanes can interleave
     # (older snapshot replacing a newer one on disk, or json.dumps iterating
@@ -245,6 +255,24 @@ def run_with_checkpoint(
         if result.status != TaskStatus.SUCCESS:
             return
         with result_lock:
+            # Validate BEFORE merge: once a result is recorded as SUCCESS in
+            # the checkpoint, --resume filters its task out forever. A failed
+            # validation demotes the result to FAILED, so the final
+            # mark_all_failed_for_retry/save path keeps it retryable.
+            if validate_result is not None:
+                try:
+                    rejection = validate_result(result)
+                except Exception as exc:  # fail closed on validator errors
+                    rejection = f"structure validation error: {exc}"
+                if rejection:
+                    logger.warning(
+                        f"[{command}] Rejecting task {result.task_id} before checkpoint "
+                        f"merge: {rejection}"
+                    )
+                    result.status = TaskStatus.FAILED
+                    result.error = rejection
+                    structure_rejected.append(result.task_id)
+                    return
             checkpoint.merge([result])
             inc_state["since_save"] += 1
             # M3/2.25: size-aware interval — bounded [10, 50] grows with the
@@ -298,5 +326,6 @@ def run_with_checkpoint(
         checkpoint_path=checkpoint_path,
         interrupted=interrupted,
         checkpoint_deleted=checkpoint_deleted,
+        structure_rejected=structure_rejected,
         processor=processor,
     )

@@ -271,3 +271,61 @@ class TestOnResultThreadSafety:
         assert sorted(r.task_id for r in outcome.results) == list(range(40))
         assert outcome.checkpoint_deleted
         assert not checkpoint_path.exists()
+
+
+class TestPreMergeValidation:
+    def test_validator_runs_before_checkpoint_merge(self, tmp_path, config_manager, monkeypatch):
+        """A structurally incomplete result must be rejected before it is
+        recorded as SUCCESS, otherwise --resume skips the chunk forever."""
+        tasks = [_task(0), _task(1)]
+        checkpoint_path = tmp_path / "cp.json"
+        digest = compute_checkpoint_digest(None, tasks)
+
+        bad = _success(0)
+        bad.response = "only section A"
+        good = _success(1)
+        events: list[str] = []
+
+        def fake_runner(tks, *args, **kwargs):
+            on_result = kwargs["on_result"]
+            on_result(bad)
+            on_result(good)
+            return [bad, good], None
+
+        monkeypatch.setattr("ask_llm.batch.command_runner.run_global_batch_tasks", fake_runner)
+
+        original_merge = BatchCheckpoint.merge
+
+        def tracked_merge(self, results):
+            events.append("merge")
+            return original_merge(self, results)
+
+        monkeypatch.setattr(BatchCheckpoint, "merge", tracked_merge)
+
+        def validator(result):
+            events.append(f"validate:{result.task_id}")
+            return "structure incomplete" if result.task_id == 0 else None
+
+        outcome = run_with_checkpoint(
+            command="trans",
+            config_digest=digest,
+            checkpoint_path=str(checkpoint_path),
+            tasks=tasks,
+            config_manager=config_manager,
+            resume=False,
+            max_retries=1,
+            max_workers=1,
+            validate_result=validator,
+        )
+
+        # Validation of the bad result happens first and prevents its merge;
+        # only the good result reaches checkpoint.merge().
+        assert events == ["validate:0", "validate:1", "merge"]
+        assert bad.status == TaskStatus.FAILED
+        assert [r.task_id for r in outcome.new_failed] == [0]
+        assert not outcome.checkpoint_deleted
+
+        loaded = BatchCheckpoint.load(checkpoint_path)
+        assert 1 in loaded.completed_task_ids
+        assert 0 not in loaded.completed_task_ids
+        assert [t.task_id for t in loaded.failed_tasks] == [0]

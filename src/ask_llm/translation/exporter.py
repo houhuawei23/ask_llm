@@ -9,9 +9,15 @@ from typing import Any
 from loguru import logger
 
 from ask_llm.core.checkpoint import atomic_write_stream, atomic_write_text
+from ask_llm.core.structure_fingerprint import StructureCheck
 from ask_llm.core.text_splitter import TextChunk, join_chunks_position_aware
 from ask_llm.engine.task_models import BatchResult, TaskStatus
 from ask_llm.translation.response_parser import unwrap_translation_payload
+from ask_llm.translation.structure_check import (
+    check_result_structure,
+    log_structure_loss,
+    structure_losses,
+)
 from ask_llm.utils.export_formats import detect_export_format
 
 
@@ -47,6 +53,9 @@ class TranslationExporter:
 
         # Create mapping from chunk_id to result
         self.result_map = {result.task_id: result for result in results}
+        # Populated by ``_chunk_texts``: chunks whose translation lost headings,
+        # math delimiters or image links. Callers use this to mark the job partial.
+        self.structure_losses_found: dict[int, StructureCheck] = {}
 
     def export(self, output_path: str, format_type: str | None = None) -> str:
         """
@@ -105,11 +114,27 @@ class TranslationExporter:
         Failed chunks fall back to the original text. ``markdown_original``
         selects the HTML-comment original wrapper (Markdown) over the
         ``---`` separator form (plain text).
+
+        A chunk whose translation dropped structural elements (a "lost in the
+        middle" section skip still returns a non-empty response) is warned
+        about and falls back to the original text, so a partially translated
+        chunk is never silently shipped as if it were complete.
         """
         content_parts = []
         for chunk in sorted(self.chunks, key=lambda c: c.chunk_id):
             result = self.result_map.get(chunk.chunk_id)
-            if result and result.response:
+            # A rejected (FAILED) result may still carry a response — e.g. a
+            # structurally incomplete translation demoted by the pre-merge
+            # validator. Never export that response; keep the original.
+            if result and result.status == TaskStatus.SUCCESS and result.response:
+                check = check_result_structure(result)
+                if check is not None and not check.ok:
+                    # Only paths that call _chunk_texts reach here; JSON export
+                    # logs the same warnings from _export_json instead.
+                    log_structure_loss(check)
+                    self.structure_losses_found[chunk.chunk_id] = check
+                    content_parts.append(chunk.content)
+                    continue
                 translated_text = unwrap_translation_payload(result.response).strip()
                 if self.include_original:
                     if markdown_original:
@@ -186,6 +211,11 @@ class TranslationExporter:
                 ),
             },
         }
+
+        # JSON export skips _chunk_texts, so surface structure losses here too.
+        for check in structure_losses(self.results):
+            log_structure_loss(check)
+            self.structure_losses_found[check.chunk_id] = check
 
         # Sort chunks by chunk_id
         sorted_chunks = sorted(self.chunks, key=lambda c: c.chunk_id)

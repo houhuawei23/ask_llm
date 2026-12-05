@@ -40,6 +40,10 @@ from ask_llm.translation.options import (
     report_file_failure,
 )
 from ask_llm.translation.path_resolver import resolve_translation_output_path
+from ask_llm.translation.structure_check import (
+    structure_losses,
+    validate_result_structure,
+)
 from ask_llm.translation.translator import Translator
 from ask_llm.utils.console import console
 from ask_llm.utils.file_handler import FileHandler
@@ -233,6 +237,9 @@ class TextFileTranslator:
                 show_progress=not stream,
                 clamp_workers_to_task_count=True,
                 stream_api=stream_api,
+                # Reject structurally incomplete translations *before* the
+                # checkpoint records them as SUCCESS (or --resume skips them).
+                validate_result=validate_result_structure,
             )
         except Exception as e:
             return report_file_failure(job.file_path, e, job.output_path)
@@ -248,6 +255,7 @@ class TextFileTranslator:
                 force=force,
                 resume=bool(options.resume),
                 retries=0,
+                structure_rejected=set(outcome.structure_rejected),
             )
             job_result.results = results
             return job_result
@@ -288,6 +296,7 @@ class TextFileTranslator:
             force=force,
             resume=bool(options.resume),
             retries=retry_count,
+            structure_rejected=set(outcome.structure_rejected),
         )
         job_result.results = results
         return job_result
@@ -302,10 +311,23 @@ class TextFileTranslator:
         force: bool,
         resume: bool = False,
         retries: int = 0,
+        structure_rejected: set[int] | None = None,
     ) -> TranslationJobResult:
-        """Export translated chunks for a single text/markdown file."""
+        """Export translated chunks for a single text/markdown file.
+
+        ``structure_rejected`` carries task ids rejected by the pre-checkpoint
+        validator: those results are FAILED (so already excluded from the
+        second gate) but must still be reported as a *partial* translation.
+        """
         failed_count = sum(1 for r in results if r.status == TaskStatus.FAILED)
         successful_chunks = sum(1 for r in results if r.status == TaskStatus.SUCCESS)
+        # Second gate (the first runs before checkpoint.merge in
+        # run_with_checkpoint): catches structurally incomplete results on
+        # resumed/all-previously-completed runs and for direct exporters.
+        rejected = structure_rejected or set()
+        incomplete_count = len(structure_losses(results)) + sum(
+            1 for r in results if r.task_id in rejected
+        )
 
         # Audit 2.8: totals reflect ALL attempts (what the user actually paid,
         # matching ExecutionReport) — not just successful chunks.
@@ -313,12 +335,19 @@ class TextFileTranslator:
 
         if failed_count > 0:
             console.print_warning(f"{failed_count} chunk(s) failed to translate")
-        if successful_chunks == 0 and failed_count > 0:
+        if incomplete_count > 0:
+            console.print_warning(
+                f"{incomplete_count} chunk(s) lost headings/math/image links "
+                f"(original text kept for those chunks)"
+            )
+        if successful_chunks == 0 and failed_count > 0 and incomplete_count == 0:
             console.print_error(f"翻译失败: {job.file_path} 所有分块均失败。")
             result = failed_job_result(job.file_path, job.output_path, "All chunks failed")
             result.input_tokens = total_in
             result.output_tokens = total_out
             return result
+        # When every chunk was rejected for structural loss there is still a
+        # useful export (originals kept), so fall through to the partial path.
 
         exporter = TranslationExporter(
             chunks=job.chunks,
@@ -369,18 +398,23 @@ class TextFileTranslator:
                     pricing_source=self.pricing_source,
                 )
             )
-            # Audit 2.2: a file with any failed chunk is no longer reported as
-            # a clean success — it exports (failed chunks keep original text)
-            # but counts as partial, so the session exits non-zero.
+            # Audit 2.2: any failed chunk OR any structural loss is no longer a
+            # clean success — the file exports (bad chunks keep original text)
+            # but counts as partial, so the CLI exits non-zero.
+            problems: list[str] = []
+            if failed_count:
+                problems.append(f"{failed_count} chunk(s) failed")
+            if incomplete_count:
+                problems.append(f"{incomplete_count} chunk(s) with structural loss")
             return TranslationJobResult(
                 file_path=job.file_path,
                 output_path=str(exported_path),
                 input_tokens=total_in,
                 output_tokens=total_out,
-                success=failed_count == 0,
-                error=f"{failed_count} chunk(s) failed" if failed_count else None,
+                success=not problems,
+                error="; ".join(problems) if problems else None,
                 retries=retries,
-                partial=failed_count > 0,
+                partial=bool(problems),
             )
 
         except FileExistsError:
